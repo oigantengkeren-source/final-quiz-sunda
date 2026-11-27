@@ -2099,3 +2099,284 @@
   50% { transform: rotate(-2.2deg) skewX(-2.0deg) scale(1.02); }
 }
 
+/* === ENGKLEK GAME MECHANIC OVERLAY (#sceneTopDownEngklek) === */
+.engklek-board-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.engklek-tiles-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.engklek-tile {
+  position: absolute;
+  pointer-events: auto;
+  border: 2px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 2px 4px;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, transform 0.14s ease;
+}
+
+.engklek-tile.is-puncak {
+  border-radius: 6px 50% 50% 6px;
+}
+
+.engklek-tile.is-selectable {
+  cursor: pointer;
+  border-color: rgba(255, 224, 112, 0.78);
+  background: rgba(255, 224, 112, 0.14);
+  animation: engklekTilePulse 1.3s ease-in-out infinite;
+}
+
+.engklek-tile.is-selectable:hover {
+  background: rgba(255, 228, 128, 0.34);
+  border-color: #fff4b8;
+  box-shadow: inset 0 0 12px rgba(255, 228, 128, 0.55), 0 0 10px rgba(255, 215, 0, 0.45);
+}
+
+.engklek-tile.is-enemy {
+  background: rgba(153, 27, 27, 0.44);
+  border-color: rgba(255, 78, 78, 0.85);
+  box-shadow: inset 0 0 10px rgba(127, 29, 29, 0.55);
+}
+
+.engklek-tile.is-sawah {
+  background: rgba(34, 197, 94, 0.42);
+  border-color: rgba(134, 239, 172, 0.92);
+  box-shadow: inset 0 0 12px rgba(22, 163, 74, 0.55);
+}
+
+.engklek-tile.is-gacuk {
+  background: rgba(24, 18, 12, 0.48);
+  border-color: rgba(255, 212, 130, 0.58);
+  opacity: 0.72;
+}
+
+.engklek-tile.is-current {
+  box-shadow: inset 0 0 0 2.5px #ffffff, 0 0 14px rgba(255, 240, 175, 0.8);
+}
+
+.engklek-tile.is-pop {
+  animation: engklekTilePop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.engklek-tile-badge {
+  font-family: 'Pixelify Sans', 'Courier New', monospace, sans-serif;
+  font-size: calc(1.35 * var(--vp-uh, 1cqh));
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.1;
+  pointer-events: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85);
+  margin-bottom: 2px;
+}
+
+.engklek-tile.is-enemy .engklek-tile-badge {
+  background: rgba(127, 29, 29, 0.9);
+  border: 1px solid #ff7675;
+  color: #ffe2e2;
+}
+
+.engklek-tile.is-sawah .engklek-tile-badge {
+  background: rgba(21, 128, 61, 0.92);
+  border: 1px solid #86efac;
+  color: #ffffff;
+}
+
+.engklek-tile.is-puncak .engklek-tile-badge {
+  background: rgba(180, 118, 12, 0.92);
+  border: 1px solid #ffeaa7;
+  color: #fffbe6;
+}
+
+.engklek-gacuk-stone {
+  position: absolute;
+  width: calc(3.2 * var(--vp-uh, 1cqh));
+  height: calc(3.2 * var(--vp-uh, 1cqh));
+  border-radius: 50% 44% 52% 42%;
+  background: radial-gradient(circle at 35% 32%, #d49b63 0%, #8e5a2b 65%, #4a2a0f 100%);
+  border: 2px solid #1d1005;
+  box-shadow: 0 calc(0.45 * var(--vp-uh, 1cqh)) calc(0.6 * var(--vp-uh, 1cqh)) rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+  display: none;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.engklek-gacuk-stone.active {
+  display: block;
+}
+
+.engklek-burst-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 22;
+}
+
+.engklek-particle {
+  position: absolute;
+  width: var(--p-size, 7px);
+  height: var(--p-size, 7px);
+  border-radius: 50%;
+  background: var(--p-color, #ffd84d);
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: engklekParticleFly var(--p-dur, 0.7s) cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
+}
+
+@keyframes engklekParticleFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--p-tx, 0px)), calc(-50% + var(--p-ty, 0px))) scale(0.2);
+  }
+}
+
+@keyframes engklekTilePulse {
+  0%, 100% { box-shadow: inset 0 0 6px rgba(255, 224, 112, 0.25); }
+  50% { box-shadow: inset 0 0 14px rgba(255, 224, 112, 0.55); }
+}
+
+@keyframes engklekTilePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+/* Engklek Top HUD */
+.engklek-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: 66%;
+  pointer-events: none;
+}
+
+.engklek-hud-stats {
+  background: rgba(16, 14, 11, 0.82);
+  border: 2px solid #dfb16c;
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: calc(1.85 * var(--vp-uh, 1cqh));
+  font-weight: 700;
+  color: #ffe8a8;
+  letter-spacing: 0.6px;
+  text-shadow: 0 1px 0 #000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.engklek-hud-msg {
+  background: rgba(18, 16, 12, 0.84);
+  border: 1.5px solid rgba(255, 232, 168, 0.48);
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: calc(1.75 * var(--vp-uh, 1cqh));
+  font-weight: 600;
+  color: #ffffff;
+  text-align: center;
+  line-height: 1.25;
+  text-shadow: 0 1px 0 #000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.engklek-hud-msg.is-warn {
+  border-color: #ff6b6b;
+  color: #ffd1d1;
+}
+
+.engklek-hud-msg.is-ok {
+  border-color: #52d669;
+  color: #d6ffe0;
+}
+
+.engklek-hud-msg.is-gold {
+  border-color: #ffd43b;
+  color: #fff3b0;
+}
+
+.engklek-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.engklek-hud-btn {
+  padding: 4px 12px;
+  border-radius: 7px;
+  border: 2px solid #2b1806;
+  font-family: inherit;
+  font-size: calc(1.65 * var(--vp-uh, 1cqh));
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2b1806, 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.engklek-hud-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.engklek-hud-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b1806; }
+
+.engklek-hud-btn.is-gold { background: linear-gradient(180deg, #ffd84d 0%, #e6a825 100%); color: #2e1903; }
+.engklek-hud-btn.is-teal { background: linear-gradient(180deg, #48c9b0 0%, #1d9a84 100%); color: #ffffff; text-shadow: 0 1px 0 #0f4d42; }
+.engklek-hud-btn.is-green { background: linear-gradient(180deg, #52d669 0%, #2f8e3d 100%); color: #ffffff; text-shadow: 0 1px 0 #184a20; }
+
+/* Player Hurt Flash & Viewport Shake */
+.living-player-stage.is-hurt .living-player-sprite {
+  filter: drop-shadow(0 0 10px #ff2e2e) brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(5);
+}
+
+.game-viewport.is-engklek-shaking {
+  animation: engklekCamShake 0.36s ease-in-out;
+}
+
+@keyframes engklekCamShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-6px, 4px); }
+  30% { transform: translate(6px, -4px); }
+  45% { transform: translate(-5px, -3px); }
+  60% { transform: translate(5px, 3px); }
+  75% { transform: translate(-3px, 2px); }
+}
+
+/* Panic Vignette (Low Quiz Time Alert) */
+.panic-vignette-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 43;
+  display: none;
+  background: radial-gradient(ellipse at center, rgba(255, 0, 0, 0) 42%, rgba(220, 0, 0, 0.88) 100%);
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.panic-vignette-overlay.active {
+  display: block;
+}
+

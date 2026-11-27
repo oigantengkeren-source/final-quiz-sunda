@@ -659,7 +659,10 @@ function enterTopDownEngklek(smooth = false) {
   }
 
   const finish = () => {
-    hintText.innerHTML = '<strong>Halaman Engklek:</strong> Gerakkan karakter dengan <strong>W/A/S/D</strong>, <strong>Panah</strong>, <strong>Spasi</strong> (loncat), atau <strong>Klik Tanah</strong>. Dekati setengah depan saung untuk kembali.';
+    if (window.engklekGame && typeof window.engklekGame.enter === 'function') {
+      window.engklekGame.enter();
+    }
+    hintText.innerHTML = '<strong>Halaman Engklek:</strong> Klik petak <strong>2–9</strong> untuk melempar Gacuk, jawab kuis, dan klaim Sawah!';
   };
 
   if (smooth) {
@@ -673,6 +676,9 @@ function enterTopDownEngklek(smooth = false) {
 
 function returnToLivingSaungFromEngklek(smooth = true) {
   if (isSceneTransitioning) return;
+  if (window.engklekGame && typeof window.engklekGame.exit === 'function') {
+    window.engklekGame.exit();
+  }
   resetJumpState('topdown', topdownPlayerStage);
   resetJumpState('living', livingPlayerStage);
   topDownKeys.left = topDownKeys.right = topDownKeys.up = topDownKeys.down = false;
@@ -729,7 +735,8 @@ if (backToLivingSaungBtn) {
 
 if (sceneTopDownEngklek) {
   sceneTopDownEngklek.addEventListener('click', (e) => {
-    if (e.target.closest('#backToLivingSaungBtn') || e.target.closest('.emoji-hud-wrap') || e.target.closest('.mobile-gamepad')) return;
+    if (e.target.closest('#backToLivingSaungBtn') || e.target.closest('.emoji-hud-wrap') || e.target.closest('.mobile-gamepad') || e.target.closest('.engklek-tile') || e.target.closest('#engklekHudTop')) return;
+    if (window.engklekGame && window.engklekGame.isBoardLocked()) return;
     const rect = sceneTopDownEngklek.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * 100;
     const clickY = ((e.clientY - rect.top) / rect.height) * 100;
@@ -761,7 +768,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Space' || e.key === ' ') {
     if (e.repeat) { e.preventDefault(); return; }
-    if (!isSceneTransitioning) {
+    if (!isSceneTransitioning && !(window.engklekGame && window.engklekGame.isBoardLocked())) {
       e.preventDefault();
       triggerPlayerJump('topdown', topdownPlayerStage);
     }

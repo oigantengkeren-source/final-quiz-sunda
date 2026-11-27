@@ -161,7 +161,7 @@ if (mgJumpBtnEl) {
         triggerPlayerJump('living', livingPlayerStage);
       }
     } else if (sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active')) {
-      if (!isSceneTransitioning) {
+      if (!isSceneTransitioning && !(window.engklekGame && window.engklekGame.isBoardLocked())) {
         initAudio();
         triggerPlayerJump('topdown', topdownPlayerStage);
       }
@@ -192,6 +192,10 @@ function updateTopDownMovement(ts) {
   const nowTs = typeof ts === 'number' ? ts : performance.now();
   const dt = topDownLastFrameTs === null ? (1 / 60) : Math.min(0.05, Math.max(0.001, (nowTs - topDownLastFrameTs) / 1000));
   topDownLastFrameTs = nowTs;
+  if (window.engklekGame && window.engklekGame.isBoardLocked()) {
+    requestAnimationFrame(updateTopDownMovement);
+    return;
+  }
   const stepAmt = TOPDOWN_SPEED_PER_SEC * dt;
 
   {

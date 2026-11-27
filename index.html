@@ -642,6 +642,24 @@
       <img src="assets/props/topdown_flower_yellow.png" alt="Bunga Kuning" class="topdown-bush topdown-flower-yellow">
       <img src="assets/props/topdown_flower_white.png" alt="Bunga Putih" class="topdown-bush topdown-flower-white">
 
+      <!-- Layer Interaktif Papan Engklek (Petak 1-10, Gacuk, Sawah, & Partikel) -->
+      <div class="engklek-board-layer" id="engklekBoardLayer" aria-label="Papan Engklek">
+        <div class="engklek-tiles-wrap" id="engklekTilesWrap"></div>
+        <div class="engklek-gacuk-stone" id="engklekGacukStone" aria-hidden="true"></div>
+        <div class="engklek-burst-layer" id="engklekBurstLayer" aria-hidden="true"></div>
+      </div>
+
+      <!-- HUD Mekanik Engklek (Petak, Sawah, Skor, Status & Aksi Cepat) -->
+      <div class="engklek-hud-top" id="engklekHudTop">
+        <div class="engklek-hud-stats" id="engklekHudStats">Petak: 1/10 &bull; Sawah: 0 &bull; Skor: 0</div>
+        <div class="engklek-hud-msg" id="engklekHudMsg">Lempar Gacuk! Klik petak 2–9 di papan.</div>
+        <div class="engklek-hud-actions" id="engklekHudActions">
+          <button type="button" class="engklek-hud-btn is-gold" id="engklekClaimBtn" style="display:none;">Klaim Sawah (S)</button>
+          <button type="button" class="engklek-hud-btn is-teal" id="engklekSkipCooldownBtn" style="display:none;">Lanjut Sekarang ▸</button>
+          <button type="button" class="engklek-hud-btn is-green" id="engklekFinishBtn" style="display:none;">Podium 🏆</button>
+        </div>
+      </div>
+
       <div class="living-player-stage is-male topdown-player" id="topdownPlayerStage" title="Karakter Anda (W/A/S/D, Panah, Spasi Loncat, atau Klik Tanah)">
         <div class="living-emote-bubble" id="topdownEmoteBubble" aria-hidden="true">
           <img src="" alt="Emote" class="living-emote-img" id="topdownEmoteImg">
@@ -1070,6 +1088,15 @@
           <span class="q-cat-pill" id="qCatPill">Basa Sunda</span>
           <span class="q-tile-pill" id="qTilePill" style="display:none;"></span>
         </div>
+        <div class="q-timer-wrap" id="qTimerWrap" style="display:none;">
+          <div class="q-timer-top">
+            <span class="q-timer-text" id="qTimerText">Sisa waktu: 10.0s</span>
+            <span class="q-debuff-badge" id="qDebuffBadge" style="display:none;"></span>
+          </div>
+          <div class="q-timer-track">
+            <div class="q-timer-bar" id="qTimerBar"></div>
+          </div>
+        </div>
         <div class="q-prompt-scroll">
           <p class="q-prompt-text" id="qPromptText"></p>
           <div class="q-feedback-box" id="qFeedbackBox">
@@ -1199,6 +1226,9 @@
       <button type="button" class="pod-hitbox stats-again-btn" id="statsPlayAgainBtn" title="Main Lagi (Ke Halaman Join)" aria-label="Main Lagi"></button>
     </div>
 
+    <!-- Panic Vignette Overlay (Engklek Quiz Low-Time Alert) -->
+    <div class="panic-vignette-overlay" id="panicVignetteOverlay" aria-hidden="true"></div>
+
     <!-- Global Toast Feedback -->
     <div class="status-toast" id="statusToast">Status: Ready</div>
   </div>
@@ -1235,6 +1265,7 @@
   <script src="js/mobile-controls.js"></script>
   <script src="js/quiz.js"></script>
   <script src="js/podium-stats.js"></script>
+  <script src="js/engklek-game.js"></script>
 
   <!-- Modul JS Mode Galah Asin (3 Adegan) -->
   <script defer src="js/galah-scene3.js"></script>

@@ -278,6 +278,21 @@ body.is-touch-device .mobile-gamepad.is-visible {
     font-size: 11px;
   }
 
+  .engklek-hud-top {
+    top: 6px;
+    gap: 3px;
+    max-width: 62%;
+  }
+  .engklek-hud-stats {
+    padding: 2px 10px;
+  }
+  .engklek-hud-msg {
+    padding: 2px 8px;
+  }
+  .engklek-hud-btn {
+    padding: 3px 9px;
+  }
+
   #sceneHost .host-topbar {
     height: auto;
     padding: 4px 10px;

@@ -1486,6 +1486,7 @@ function syncHostLobbyFromSetup(newPin = true) {
 document.getElementById('setupLaunchLobbyBtn').addEventListener('click', () => {
   initAudio();
   playFanfare();
+  window.hasActiveHostSession = true;
   const quiz = getQuizById(hostSetupState.quizId);
   if (quiz) {
     quiz.plays = getQuizPlaysCount(quiz, 0) + 1;

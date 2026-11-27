@@ -342,6 +342,11 @@ const ENGKLEK_QUESTION_BANK = [
 const sceneQuizQuestion = document.getElementById('sceneQuizQuestion');
 const qCatPill = document.getElementById('qCatPill');
 const qTilePill = document.getElementById('qTilePill');
+const qTimerWrap = document.getElementById('qTimerWrap');
+const qTimerText = document.getElementById('qTimerText');
+const qTimerBar = document.getElementById('qTimerBar');
+const qDebuffBadge = document.getElementById('qDebuffBadge');
+const panicVignetteOverlay = document.getElementById('panicVignetteOverlay');
 const qPromptText = document.getElementById('qPromptText');
 const qFeedbackBox = document.getElementById('qFeedbackBox');
 const qFeedbackTitle = document.getElementById('qFeedbackTitle');
@@ -355,14 +360,83 @@ let questionReturnScene = null;
 let questionReturnHint = '';
 let activeQuestionState = null;
 let lastSimulatedQuestionId = null;
+let quizTimerRafId = null;
+let quizAutoCloseTimer = null;
+
+function hidePanicVignette() {
+  if (!panicVignetteOverlay) return;
+  panicVignetteOverlay.classList.remove('active');
+  panicVignetteOverlay.style.opacity = '0';
+  panicVignetteOverlay.style.transform = 'scale(1)';
+}
+
+function updatePanicVignette(active, nowTs) {
+  if (!panicVignetteOverlay) return;
+  if (!active) {
+    if (panicVignetteOverlay.classList.contains('active')) hidePanicVignette();
+    return;
+  }
+  const beat = Math.pow(Math.max(0, Math.sin((nowTs / 1000) * Math.PI * 2.2)), 3);
+  panicVignetteOverlay.classList.add('active');
+  panicVignetteOverlay.style.opacity = (0.2 + 0.6 * beat).toFixed(3);
+  panicVignetteOverlay.style.transform = `scale(${(1 + 0.06 * beat).toFixed(4)})`;
+}
+
+function stopQuestionTimers() {
+  if (quizTimerRafId !== null) {
+    cancelAnimationFrame(quizTimerRafId);
+    quizTimerRafId = null;
+  }
+  if (quizAutoCloseTimer !== null) {
+    clearTimeout(quizAutoCloseTimer);
+    quizAutoCloseTimer = null;
+  }
+  hidePanicVignette();
+}
+
+function getActiveEngklekQuestionPool() {
+  if (window.hasActiveHostSession && typeof getQuizById === 'function' && typeof hostSetupState !== 'undefined') {
+    const quiz = getQuizById(hostSetupState.quizId);
+    if (quiz && Array.isArray(quiz.questions)) {
+      const valid = quiz.questions.filter((q) => {
+        if (!q || !String(q.prompt || '').trim()) return false;
+        const opts = Array.isArray(q.options) ? q.options.filter((o) => String(o || '').trim().length > 0) : [];
+        return opts.length >= 2 && typeof q.correctIndex === 'number' && String(q.options[q.correctIndex] || '').trim().length > 0;
+      });
+      if (valid.length > 0) {
+        return valid.map((q) => {
+          const correctText = q.options[q.correctIndex];
+          const opts = q.options.filter((o) => String(o || '').trim().length > 0);
+          if (hostSetupState.shuffleOpts) {
+            for (let i = opts.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [opts[i], opts[j]] = [opts[j], opts[i]];
+            }
+          }
+          return {
+            id: q.id,
+            category: quiz.title || 'Kuis Host',
+            question: q.prompt,
+            options: opts,
+            answer: correctText,
+            explanation: q.note || ''
+          };
+        });
+      }
+    }
+  }
+  return ENGKLEK_QUESTION_BANK;
+}
 
 function pickRandomEngklekQuestion(excludeIds = []) {
-  const pool = ENGKLEK_QUESTION_BANK.filter((q) => !excludeIds.includes(q.id));
-  const source = pool.length > 0 ? pool : ENGKLEK_QUESTION_BANK;
+  const bank = getActiveEngklekQuestionPool();
+  const pool = bank.filter((q) => !excludeIds.includes(q.id));
+  const source = pool.length > 0 ? pool : bank;
   return source[Math.floor(Math.random() * source.length)];
 }
 
 function closeQuestionScreen() {
+  stopQuestionTimers();
   if (!sceneQuizQuestion || !sceneQuizQuestion.classList.contains('active')) return;
   sceneQuizQuestion.classList.remove('active');
   if (questionReturnScene) {
@@ -378,8 +452,72 @@ function closeQuestionScreen() {
   if (typeof onCloseCb === 'function') onCloseCb();
 }
 
-function openQuestionScreen({ questionData, tileLabel = null, continueLabel = 'Soal Acak Lain ▸', onAnswer = null, onContinue = null, onClose = null } = {}) {
+function finalizeQuestionChoice(idx, timedOut = false) {
+  if (!activeQuestionState || activeQuestionState.answered) return;
+  const q = activeQuestionState.questionData;
+  const chosen = (!timedOut && idx !== null) ? (q.options || [])[idx] : null;
+  if (!timedOut && !chosen) return;
+
+  activeQuestionState.answered = true;
+  stopQuestionTimers();
+
+  const isCorrect = !timedOut && chosen === q.answer;
+  initAudio();
+  if (isCorrect) {
+    playSuccessChime();
+  } else {
+    playErrorBuzz();
+  }
+
+  qOptionButtons.forEach((b, bIdx) => {
+    b.disabled = true;
+    const optText = (q.options || [])[bIdx];
+    if (optText === q.answer) {
+      b.classList.add('is-correct');
+    } else if (!timedOut && bIdx === idx) {
+      b.classList.add('is-wrong');
+    } else {
+      b.classList.add('is-dim');
+    }
+  });
+
+  if (qFeedbackBox) {
+    qFeedbackBox.classList.add('open', isCorrect ? 'is-correct' : 'is-wrong');
+    qFeedbackTitle.textContent = isCorrect
+      ? '✓ Jawaban Benar! Maju 1 petak'
+      : (timedOut ? '✕ Waktu Habis! Mundur 1 petak' : '✕ Kurang Tepat! Mundur 1 petak');
+    qFeedbackExp.textContent = q.explanation || '';
+  }
+
+  if (typeof activeQuestionState.onAnswer === 'function') {
+    activeQuestionState.onAnswer(isCorrect, chosen, q, { timedOut });
+  }
+
+  const autoDelay = Number(activeQuestionState.autoCloseDelayMs);
+  if (autoDelay > 0) {
+    quizAutoCloseTimer = setTimeout(() => {
+      quizAutoCloseTimer = null;
+      closeQuestionScreen();
+    }, autoDelay);
+  }
+}
+
+function openQuestionScreen({
+  questionData,
+  tileLabel = null,
+  continueLabel = 'Soal Acak Lain ▸',
+  closeLabel = 'Kembali',
+  hideCloseBtn = false,
+  timeLimitMs = 0,
+  debuffPct = 0,
+  panicMs = 3000,
+  autoCloseDelayMs = 0,
+  onAnswer = null,
+  onContinue = null,
+  onClose = null
+} = {}) {
   if (!sceneQuizQuestion || !questionData) return;
+  stopQuestionTimers();
   if (!sceneQuizQuestion.classList.contains('active')) {
     const currentActive = Array.from(document.querySelectorAll('.scene.active')).find((sc) => sc !== sceneQuizQuestion);
     questionReturnScene = currentActive || scene1;
@@ -388,7 +526,14 @@ function openQuestionScreen({ questionData, tileLabel = null, continueLabel = 'S
     sceneQuizQuestion.classList.add('active');
   }
 
-  activeQuestionState = { questionData, answered: false, onAnswer, onContinue, onClose };
+  activeQuestionState = {
+    questionData,
+    answered: false,
+    autoCloseDelayMs,
+    onAnswer,
+    onContinue,
+    onClose
+  };
   if (qCatPill) qCatPill.textContent = questionData.category || 'Basa Sunda';
   if (qTilePill) {
     qTilePill.textContent = tileLabel || '';
@@ -399,6 +544,10 @@ function openQuestionScreen({ questionData, tileLabel = null, continueLabel = 'S
     qFeedbackBox.className = 'q-feedback-box';
     qFeedbackTitle.textContent = '';
     qFeedbackExp.textContent = '';
+  }
+  if (qCloseBtn) {
+    qCloseBtn.textContent = closeLabel || 'Kembali';
+    qCloseBtn.style.display = hideCloseBtn ? 'none' : 'inline-flex';
   }
   if (qContinueBtn) {
     qContinueBtn.textContent = continueLabel || 'Lanjut ▸';
@@ -413,6 +562,49 @@ function openQuestionScreen({ questionData, tileLabel = null, continueLabel = 'S
     btn.style.display = opts[idx] ? 'flex' : 'none';
   });
 
+  if (qTimerWrap && timeLimitMs > 0) {
+    qTimerWrap.style.display = 'flex';
+    if (qDebuffBadge) {
+      if (debuffPct > 0) {
+        qDebuffBadge.textContent = `Sawah Lawan: -${debuffPct}% waktu`;
+        qDebuffBadge.style.display = 'inline-flex';
+      } else {
+        qDebuffBadge.style.display = 'none';
+      }
+    }
+    const deadline = Date.now() + timeLimitMs;
+    const stepTimer = () => {
+      if (!activeQuestionState || activeQuestionState.answered || !sceneQuizQuestion.classList.contains('active')) {
+        hidePanicVignette();
+        quizTimerRafId = null;
+        return;
+      }
+      const now = Date.now();
+      const remaining = deadline - now;
+      if (remaining <= 0) {
+        if (qTimerBar) qTimerBar.style.transform = 'scaleX(0)';
+        if (qTimerText) qTimerText.textContent = 'Sisa waktu: 0.0s';
+        finalizeQuestionChoice(null, true);
+        return;
+      }
+      const ratio = Math.max(0, Math.min(1, remaining / timeLimitMs));
+      if (qTimerBar) {
+        qTimerBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        qTimerBar.style.backgroundColor = ratio > 0.5 ? '#2ecc71' : (ratio > 0.25 ? '#f1c40f' : '#e74c3c');
+      }
+      if (qTimerText) {
+        const tag = debuffPct > 0 ? `  (debuff -${debuffPct}%)` : '';
+        qTimerText.textContent = `Sisa waktu: ${(remaining / 1000).toFixed(1)}s${tag}`;
+      }
+      updatePanicVignette(remaining <= panicMs, now);
+      quizTimerRafId = requestAnimationFrame(stepTimer);
+    };
+    quizTimerRafId = requestAnimationFrame(stepTimer);
+  } else if (qTimerWrap) {
+    qTimerWrap.style.display = 'none';
+    if (qDebuffBadge) qDebuffBadge.style.display = 'none';
+  }
+
   if (hintText) {
     hintText.innerHTML = '<strong>Halaman Pertanyaan:</strong> Pilih salah satu jawaban di sebelah kanan.';
   }
@@ -422,40 +614,7 @@ qOptionButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!activeQuestionState || activeQuestionState.answered) return;
     const idx = Number(btn.dataset.optIdx);
-    const q = activeQuestionState.questionData;
-    const chosen = (q.options || [])[idx];
-    if (!chosen) return;
-
-    activeQuestionState.answered = true;
-    const isCorrect = chosen === q.answer;
-    initAudio();
-    if (isCorrect) {
-      playSuccessChime();
-    } else {
-      playTone(210, 'sawtooth', 0.14, 0.08);
-    }
-
-    qOptionButtons.forEach((b, bIdx) => {
-      b.disabled = true;
-      const optText = (q.options || [])[bIdx];
-      if (optText === q.answer) {
-        b.classList.add('is-correct');
-      } else if (bIdx === idx) {
-        b.classList.add('is-wrong');
-      } else {
-        b.classList.add('is-dim');
-      }
-    });
-
-    if (qFeedbackBox) {
-      qFeedbackBox.classList.add('open', isCorrect ? 'is-correct' : 'is-wrong');
-      qFeedbackTitle.textContent = isCorrect ? '✓ Jawaban Benar!' : '✕ Kurang Tepat!';
-      qFeedbackExp.textContent = q.explanation || '';
-    }
-
-    if (typeof activeQuestionState.onAnswer === 'function') {
-      activeQuestionState.onAnswer(isCorrect, chosen, q);
-    }
+    finalizeQuestionChoice(idx, false);
   });
 });
 
