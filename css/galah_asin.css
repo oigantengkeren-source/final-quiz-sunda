@@ -1334,3 +1334,196 @@
     font-size: 11px;
   }
 }
+
+/* =========================================================
+   CUTSCENE ANTAR SESI & SHOCKWAVE VFX GALAH ASIN
+   ========================================================= */
+.galah-cutscene-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 68;
+  background: radial-gradient(circle at 50% 45%, rgba(28, 18, 6, 0.72) 0%, rgba(10, 6, 2, 0.86) 100%);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: auto;
+}
+
+.galah-cutscene-card {
+  width: min(90%, 560px);
+  border-radius: 18px;
+  padding: 20px 26px 18px;
+  background: linear-gradient(180deg, #fff6df 0%, #f1dfb3 100%);
+  border: 4px solid #3c220a;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+  color: #2b1806;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', 'Fredoka', system-ui, sans-serif;
+  animation: galahCutscenePop 0.36s cubic-bezier(0.18, 1.25, 0.32, 1) forwards;
+}
+
+.galah-cutscene-card.is-win {
+  border-color: #27ae60;
+  box-shadow: 0 0 36px rgba(46, 204, 113, 0.55), 0 18px 46px rgba(0, 0, 0, 0.62);
+}
+
+.galah-cutscene-card.is-lose {
+  border-color: #c0392b;
+  box-shadow: 0 0 36px rgba(231, 76, 60, 0.52), 0 18px 46px rgba(0, 0, 0, 0.62);
+}
+
+.galah-cutscene-card.is-draw {
+  border-color: #d68910;
+  box-shadow: 0 0 34px rgba(243, 156, 18, 0.52), 0 18px 46px rgba(0, 0, 0, 0.62);
+}
+
+.galah-cutscene-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #3c220a;
+  color: #ffe8a8;
+  font-size: calc(1.55 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.galah-cutscene-title {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: calc(4.2 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  line-height: 1.12;
+  color: #2b1806;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+  margin-bottom: 5px;
+}
+
+.galah-cutscene-card.is-win .galah-cutscene-title {
+  color: #166a38;
+}
+
+.galah-cutscene-card.is-lose .galah-cutscene-title {
+  color: #9e2217;
+}
+
+.galah-cutscene-card.is-draw .galah-cutscene-title {
+  color: #9a5b04;
+}
+
+.galah-cutscene-reason {
+  font-size: calc(1.9 * var(--vp-uh, 1cqh));
+  font-weight: 700;
+  color: #5c3c18;
+  margin-bottom: 12px;
+}
+
+.galah-cutscene-scores {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(60, 34, 10, 0.09);
+  border: 2px solid rgba(60, 34, 10, 0.22);
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.galah-cs-team {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.galah-cs-team span {
+  font-size: calc(1.45 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #6b471e;
+}
+
+.galah-cs-team strong {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-size: calc(3.2 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  color: #2b1806;
+}
+
+.galah-cs-team.is-a strong { color: #1d6fa5; }
+.galah-cs-team.is-b strong { color: #b83227; }
+
+.galah-cs-vs {
+  font-weight: 900;
+  font-size: calc(1.9 * var(--vp-uh, 1cqh));
+  color: #8c6230;
+}
+
+.galah-cutscene-next {
+  font-size: calc(1.75 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  color: #42290e;
+  margin-bottom: 6px;
+}
+
+.galah-cutscene-countdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd84d 0%, #f39c12 100%);
+  border: 3px solid #3c220a;
+  color: #2b1806;
+  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-size: calc(3.1 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  box-shadow: 0 4px 0 #3c220a;
+  animation: galahCountdownPulse 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes galahCutscenePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes galahCountdownPulse {
+  0% { transform: scale(0.96); }
+  100% { transform: scale(1.07); }
+}
+
+.galah-shockwave {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 4px solid #ffd84d;
+  box-shadow: 0 0 14px rgba(255, 216, 77, 0.75);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: galahShockwaveExpand 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes galahShockwaveExpand {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.4);
+  }
+}

@@ -1105,7 +1105,9 @@
 
     r.inventory[type] = (r.inventory[type] || 0) + 1;
     initAudio();
-    playTone(720, 'triangle', 0.07, 0.1);
+    if (typeof playPowerUpSfx === 'function') playPowerUpSfx();
+    else playTone(720, 'triangle', 0.07, 0.1);
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('gold');
     spawnFloat(r, `+${pu.label}`, pu.color);
     broadcastEventFeed(`${r.name} dapat ${pu.label} (${source})`, pu.color);
     showPowerUpPopup(type, `DAPAT DARI ${String(source || 'ARENA').toUpperCase()}!`, true, 4800);
@@ -1140,6 +1142,8 @@
 
       spawnFloat(topOther, 'SABOTASE! -30%', POWERUPS.sabotage.color);
       broadcastEventFeed(`${r.name} mengirim Sabotase ke ${topOther.name} (-30% timer)!`, POWERUPS.sabotage.color);
+      if (typeof playTagHitSfx === 'function') playTagHitSfx();
+      if (typeof triggerScreenFlash === 'function') triggerScreenFlash('red');
       if (isMultiplayer && window.firebaseClient && window.activePlayerRoomPin) {
         window.firebaseClient.patchAnyPlayer(window.activePlayerRoomPin, topOther.id, {
           timeCuts: topOther.timeCuts
@@ -1160,7 +1164,11 @@
     }
 
     initAudio();
-    playSuccessChime();
+    if (type !== 'sabotage') {
+      if (typeof playPowerUpSfx === 'function') playPowerUpSfx();
+      else playSuccessChime();
+      if (typeof triggerScreenFlash === 'function') triggerScreenFlash('gold');
+    }
     showPowerUpPopup(type, 'POWER-UP DIAKTIFKAN!', false, 2000);
     syncBoardVisuals();
     return true;
@@ -1301,7 +1309,9 @@
       r.state = 'claim';
       phase = 'claim';
       initAudio();
-      playFanfare();
+      if (typeof playVictoryFanfare === 'function') playVictoryFanfare();
+      else playFanfare();
+      if (typeof triggerScreenFlash === 'function') triggerScreenFlash('gold');
       showHudMsg(`PUNCAK +${pBonus}! Klik 1 petak (2–9) untuk dijadikan Sawahmu!`, 'gold');
       syncBoardVisuals();
       return;
@@ -1564,6 +1574,8 @@
         const added = playersMap[myPid].timeCuts.slice(player.timeCuts.length);
         player.timeCuts.push(...added);
         triggerCameraShake();
+        if (typeof playTagHitSfx === 'function') playTagHitSfx();
+        if (typeof triggerScreenFlash === 'function') triggerScreenFlash('red');
         showToast('Kamu terkena SABOTASE lawan (-30% timer)!', 'warning');
       }
     }
@@ -1606,7 +1618,8 @@
     positionRacerOnTile(player, 0, true);
     syncBoardVisuals();
     initAudio();
-    playTone(420, 'triangle', 0.08, 0.1);
+    if (typeof playWhooshSfx === 'function') playWhooshSfx();
+    else playTone(420, 'triangle', 0.08, 0.1);
 
     const from = { x: TILES[0].cx, y: TILES[0].cy - 4 };
     const to = { x: clampedX, y: clampedY };
@@ -1720,7 +1733,8 @@
       const txt = steps[i++];
       showCountdownStep(txt, false);
       initAudio();
-      playTone(txt === 'GO!' ? 784 : 523, 'triangle', 0.08, 0.12);
+      if (typeof playCountdownBeep === 'function') playCountdownBeep(txt === 'GO!');
+      else playTone(txt === 'GO!' ? 784 : 523, 'triangle', 0.08, 0.12);
       addTimer(next, txt === 'GO!' ? 420 : 620);
     };
     next();
@@ -1771,7 +1785,9 @@
         spawnFloat({ x: 50, y: 36 }, 'FEVER TIME! POIN x2!', '#ff9800');
         pushFeed('FEVER TIME! Semua poin menjadi 2x lipat!', '#ff9800');
         initAudio();
-        playFanfare();
+        if (typeof playVictoryFanfare === 'function') playVictoryFanfare();
+        else playFanfare();
+        if (typeof triggerScreenFlash === 'function') triggerScreenFlash('gold');
       }
 
       if (isMultiplayer && activeTurnRacer && activeTurnRacer.id !== myPid && turnStartedAtWall > 0) {

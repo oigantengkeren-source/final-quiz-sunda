@@ -472,8 +472,10 @@ function finalizeQuestionChoice(idx, timedOut = false) {
   initAudio();
   if (isCorrect) {
     playSuccessChime();
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('green');
   } else {
     playErrorBuzz();
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('red');
   }
 
   qOptionButtons.forEach((b, bIdx) => {

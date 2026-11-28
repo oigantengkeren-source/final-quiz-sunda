@@ -100,3 +100,90 @@ body {
   pointer-events: none;
 }
 
+/* Global Menu Spark & Screen Flash VFX */
+.ui-click-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--spark-c, #ffd84d);
+  box-shadow: 0 0 8px var(--spark-c, #ffd84d);
+  pointer-events: none;
+  z-index: 9995;
+  transform: translate(-50%, -50%) scale(1);
+  animation: uiSparkBurst 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes uiSparkBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--spark-tx, 0px)), calc(-50% + var(--spark-ty, 0px))) scale(0.15);
+  }
+}
+
+.global-screen-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9990;
+  opacity: 0;
+}
+
+.global-screen-flash.is-green {
+  background: radial-gradient(circle at 50% 50%, rgba(46, 204, 113, 0.04) 40%, rgba(46, 204, 113, 0.42) 100%);
+}
+
+.global-screen-flash.is-red {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 77, 77, 0.05) 38%, rgba(231, 76, 60, 0.48) 100%);
+}
+
+.global-screen-flash.is-gold {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 216, 77, 0.06) 40%, rgba(255, 196, 48, 0.44) 100%);
+}
+
+.global-screen-flash.is-active {
+  animation: screenFlashFade 0.52s ease-out forwards;
+}
+
+@keyframes screenFlashFade {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.s1-join-btn,
+.s1-host-btn,
+.host-clickable,
+.host-px-btn,
+.setup-opt-pill,
+.q-opt-btn,
+.engklek-pu-btn,
+.engklek-hud-btn,
+.engklek-guide-btn,
+.char-btn-confirm,
+.saung-btn,
+.podium-btn {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease, box-shadow 0.16s ease;
+}
+
+.s1-join-btn:hover,
+.s1-host-btn:hover,
+.host-px-btn:hover,
+.setup-opt-pill:hover,
+.saung-btn:hover,
+.podium-btn:hover {
+  filter: brightness(1.06);
+}
+
+.s1-join-btn:active,
+.s1-host-btn:active,
+.host-px-btn:active,
+.setup-opt-pill:active,
+.saung-btn:active,
+.podium-btn:active {
+  transform: translateY(2px) scale(0.98);
+}
+

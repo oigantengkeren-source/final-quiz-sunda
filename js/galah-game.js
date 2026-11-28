@@ -72,6 +72,17 @@
   const finishBtn = document.getElementById('galahFinishBtn');
   const skipIntroBtn = document.getElementById('galahSkipIntroBtn');
   const emoteAnchorEl = document.querySelector('#sceneGalahAsin .galah-emote-anchor');
+  const cutsceneOverlayEl = document.getElementById('galahCutsceneOverlay');
+  const cutsceneCardEl = document.getElementById('galahCutsceneCard');
+  const cutsceneBadgeEl = document.getElementById('galahCutsceneBadge');
+  const cutsceneTitleEl = document.getElementById('galahCutsceneTitle');
+  const cutsceneReasonEl = document.getElementById('galahCutsceneReason');
+  const cutsceneLabelAEl = document.getElementById('galahCsLabelA');
+  const cutsceneScoreAEl = document.getElementById('galahCsScoreA');
+  const cutsceneLabelBEl = document.getElementById('galahCsLabelB');
+  const cutsceneScoreBEl = document.getElementById('galahCsScoreB');
+  const cutsceneNextEl = document.getElementById('galahCutsceneNext');
+  const cutsceneCountdownEl = document.getElementById('galahCutsceneCountdown');
 
   const ALL_CHAR_KEYS = [
     'assets/characters/char_male.png',
@@ -140,6 +151,9 @@
   let remoteUnits = new Map(); // pid -> unit (Multiplayer real players ONLY)
   let lastPosSyncAt = 0;
   let coordinatorSentSession = 0;
+  let sessionGraceIgnoreSpectateUntil = 0;
+  let matchCutsceneShown = false;
+  let cutsceneTimers = [];
 
   let usedQuestionIds = [];
   let rafId = null;
@@ -162,6 +176,8 @@
   function clearAllTimers() {
     pendingTimers.forEach((id) => clearTimeout(id));
     pendingTimers = [];
+    cutsceneTimers.forEach((id) => clearTimeout(id));
+    cutsceneTimers = [];
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -463,6 +479,101 @@
     }
   }
 
+  function spawnShockwave(xPct, yPct, color = '#ffd84d') {
+    if (!burstLayer) return;
+    const wave = document.createElement('span');
+    wave.className = 'galah-shockwave';
+    wave.style.left = xPct + '%';
+    wave.style.top = yPct + '%';
+    wave.style.borderColor = color;
+    wave.style.boxShadow = `0 0 16px ${color}`;
+    burstLayer.appendChild(wave);
+    setTimeout(() => wave.remove(), 520);
+  }
+
+  function hideGalahCutscene() {
+    cutsceneTimers.forEach((id) => clearTimeout(id));
+    cutsceneTimers = [];
+    if (cutsceneOverlayEl) cutsceneOverlayEl.style.display = 'none';
+  }
+
+  function getReasonSubtitle(reason) {
+    if (reason === 'all_finished') return 'Semua Penyerang Berhasil Masuk Garis Finish!';
+    if (reason === 'all_caught') return 'Semua Penyerang Tertangkap Habis oleh Penjaga!';
+    return 'Waktu Sesi Habis!';
+  }
+
+  function showGalahCutscene({
+    badge = 'SESI SELESAI',
+    title = 'RONDE SELESAI!',
+    reason = '',
+    tone = 'draw',
+    scoreALabel = 'TIM A',
+    scoreA = 0,
+    scoreBLabel = 'TIM B',
+    scoreB = 0,
+    nextText = 'Bersiap Ronde Selanjutnya...',
+    durationMs = 3300,
+    isFinal = false,
+    onDone = null
+  }) {
+    phase = 'transition';
+    if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
+    hideGalahCutscene();
+
+    if (cutsceneBadgeEl) cutsceneBadgeEl.textContent = badge;
+    if (cutsceneTitleEl) cutsceneTitleEl.textContent = title;
+    if (cutsceneReasonEl) cutsceneReasonEl.textContent = reason;
+    if (cutsceneLabelAEl) cutsceneLabelAEl.textContent = scoreALabel;
+    if (cutsceneScoreAEl) cutsceneScoreAEl.textContent = String(scoreA);
+    if (cutsceneLabelBEl) cutsceneLabelBEl.textContent = scoreBLabel;
+    if (cutsceneScoreBEl) cutsceneScoreBEl.textContent = String(scoreB);
+    if (cutsceneNextEl) cutsceneNextEl.textContent = nextText;
+    if (cutsceneCardEl) {
+      cutsceneCardEl.classList.remove('is-win', 'is-lose', 'is-draw');
+      cutsceneCardEl.classList.add(`is-${tone || 'draw'}`);
+    }
+    if (cutsceneOverlayEl) cutsceneOverlayEl.style.display = 'flex';
+
+    initAudio();
+    if (tone === 'lose') {
+      if (typeof playDefeatJingle === 'function') playDefeatJingle();
+      else playErrorBuzz();
+      if (typeof triggerScreenFlash === 'function') triggerScreenFlash('red');
+      burstParticles(50, 44, ['#ff7675', '#d63031', '#ffe8a8']);
+    } else {
+      if (typeof playVictoryFanfare === 'function') playVictoryFanfare();
+      else playFanfare();
+      if (typeof triggerScreenFlash === 'function') triggerScreenFlash(tone === 'win' ? 'green' : 'gold');
+      burstParticles(50, 44, ['#2ecc71', '#ffd84d', '#ffffff', '#52d669']);
+    }
+
+    if (cutsceneCountdownEl) {
+      if (isFinal) {
+        cutsceneCountdownEl.textContent = '🏆';
+      } else {
+        const steps = ['3', '2', '1', 'MULAI!'];
+        const stepMs = Math.max(520, Math.floor((durationMs - 250) / steps.length));
+        steps.forEach((txt, idx) => {
+          const tid = setTimeout(() => {
+            if (!active) return;
+            if (cutsceneCountdownEl) cutsceneCountdownEl.textContent = txt;
+            initAudio();
+            if (typeof playCountdownBeep === 'function') playCountdownBeep(txt === 'MULAI!');
+            else playTone(txt === 'MULAI!' ? 784 : 523, 'triangle', 0.08, 0.11);
+          }, idx * stepMs);
+          cutsceneTimers.push(tid);
+        });
+      }
+    }
+
+    addTimer(() => {
+      if (!active) return;
+      hideGalahCutscene();
+      if (typeof onDone === 'function') onDone();
+    }, durationMs);
+  }
+
   function createUnit({ id, name, spriteKey, roleClass, x, y, facingRight = true }) {
     const spriteSet = getSpriteSetForKey(spriteKey);
     const el = document.createElement('div');
@@ -537,6 +648,14 @@
     unit.el.classList.remove('walking', 'is-dashing', 'is-hurt');
     if (unit.nametagEl && labelTag) {
       unit.nametagEl.textContent = `${unit.name} [${labelTag}]`;
+    }
+  }
+
+  function clearUnitSpectateVisual(unit) {
+    if (!unit || !unit.el) return;
+    unit.el.classList.remove('is-spectating', 'is-hurt');
+    if (unit.nametagEl) {
+      unit.nametagEl.textContent = unit.name;
     }
   }
 
@@ -637,6 +756,7 @@
     const now = Date.now();
     clickTarget = null;
     graceUntil = now + SPAWN_GRACE_MS;
+    sessionGraceIgnoreSpectateUntil = now + 2600;
     sessionEndAt = (Number(gs.sessionEndAt) > now + 3000) ? Number(gs.sessionEndAt) : (now + getSessionDurationMs());
     quizPausedAt = 0;
     nextSurvivalTickAt = now + SURVIVAL_TICK_MS;
@@ -669,7 +789,7 @@
       });
     }
 
-    // Buat unit pemain ASLI lain di room (TANPA BOT!)
+    // Buat unit pemain ASLI lain di room (TANPA BOT!) — reset bersih status & posisi tiap sesi baru
     const allIds = [...attackingIds, ...defendingIds];
     allIds.forEach((pid) => {
       if (pid === myPid) return;
@@ -685,13 +805,14 @@
         name: p.name || 'Pemain',
         spriteKey: p.avatar || ALL_CHAR_KEYS[0],
         roleClass: (role === (isAtt ? 'penyerang' : 'penjaga')) ? 'is-ally' : 'is-guard',
-        x: (typeof p.galahX === 'number') ? p.galahX : startX,
-        y: (typeof p.galahY === 'number') ? p.galahY : startY,
-        facingRight: p.galahFacingRight !== undefined ? Boolean(p.galahFacingRight) : isAtt
+        x: startX,
+        y: startY,
+        facingRight: isAtt
       });
       u.el.classList.add('is-remote');
       u.teamRole = isAtt ? 'penyerang' : 'penjaga';
-      u.status = p.galahStatus || 'active';
+      u.status = 'active';
+      clearUnitSpectateVisual(u);
       u.isShielded = Boolean(p.galahShield);
       u.isGhost = Boolean(p.galahGhost);
       u.isSpeed = Boolean(p.galahSpeed);
@@ -1160,14 +1281,19 @@
       individualScore += 100;
       teamDefenderScore += 150;
       initAudio();
-      playFanfare();
+      if (typeof playTagHitSfx === 'function') playTagHitSfx();
+      else playFanfare();
+      if (typeof triggerScreenFlash === 'function') triggerScreenFlash('red');
+      spawnShockwave(att.x + 8, att.y - 3, '#ff6b6b');
       burstParticles(att.x + 8, att.y - 3, ['#ff6b6b', '#ffd84d', '#ffffff']);
       showHudMsg(`TANGKAP! ${att.name} tertangkap! (+100 Poin Anda, +150 Tim Bertahan)`, 'ok');
     } else {
       if (catcherGuard) addAiIndividualScore(catcherGuard.spriteKey, 100);
       teamDefenderScore += role === 'penjaga' ? 75 : 100;
       initAudio();
-      playTone(540, 'triangle', 0.06, 0.08);
+      if (typeof playTagHitSfx === 'function') playTagHitSfx();
+      else playTone(540, 'triangle', 0.06, 0.08);
+      spawnShockwave(att.x + 6, att.y - 3, '#ff9f43');
       showHudMsg(`${att.name} tertangkap penjaga dan masuk Mode Spectate!`, role === 'penjaga' ? 'ok' : 'warn');
     }
     syncPlayerProgressToRoom(false);
@@ -1186,7 +1312,8 @@
     teamAttackerScore += 100;
     addAiIndividualScore(att.spriteKey, 150);
     initAudio();
-    playTone(660, 'triangle', 0.08, 0.09);
+    playSuccessChime();
+    spawnShockwave(att.x, att.y - 3, '#52d669');
     burstParticles(att.x, att.y - 3, ['#52d669', '#ffd84d']);
     showHudMsg(`${att.name} masuk garis finish! Tim Penyerang +100 PTS (Mode Spectate)`, role === 'penyerang' ? 'ok' : 'warn');
     syncPlayerProgressToRoom(false);
@@ -1346,27 +1473,47 @@
     if (coordinatorSentSession >= sessionNum) return;
     coordinatorSentSession = sessionNum;
 
+    const currentAttTeam = gs.teamAAttacking !== false ? 'A' : 'B';
+    const currentDefTeam = currentAttTeam === 'A' ? 'B' : 'A';
+    const sessionWinnerTeam = (reason === 'all_finished') ? currentAttTeam : currentDefTeam;
+
     if (sessionNum < totalSessions) {
       const nextSession = sessionNum + 1;
-      const nextEndAt = Date.now() + 1900 + getSessionDurationMs();
+      const nextEndAt = Date.now() + 3400 + getSessionDurationMs();
       const playersMap = window.activeRoomData.players || {};
-      Object.keys(playersMap).forEach((pid) => {
-        window.firebaseClient.patchAnyPlayer(window.activePlayerRoomPin, pid, {
+      const resetPromises = Object.keys(playersMap).map((pid) => {
+        return window.firebaseClient.patchAnyPlayer(window.activePlayerRoomPin, pid, {
           galahStatus: 'active',
-          galahLeg: 'goingOut'
+          galahLeg: 'goingOut',
+          galahShield: false,
+          galahGhost: false,
+          galahSpeed: false,
+          galahSergapUntil: 0
         }).catch(() => {});
       });
-      window.firebaseClient.patchGalahState(window.activePlayerRoomPin, {
-        sessionNum: nextSession,
-        teamAAttacking: !gs.teamAAttacking,
-        sessionEndAt: nextEndAt,
-        lastReason: reason
-      }).catch(() => {});
+      Promise.all(resetPromises).finally(() => {
+        if (!active || !window.firebaseClient || !window.activePlayerRoomPin) return;
+        window.firebaseClient.patchGalahState(window.activePlayerRoomPin, {
+          sessionNum: nextSession,
+          teamAAttacking: !gs.teamAAttacking,
+          sessionEndAt: nextEndAt,
+          lastReason: reason,
+          lastSessionWinner: sessionWinnerTeam
+        }).catch(() => {});
+      });
     } else {
-      window.firebaseClient.patchRoom(window.activePlayerRoomPin, {
-        status: 'finished',
-        endedAt: Date.now()
+      window.firebaseClient.patchGalahState(window.activePlayerRoomPin, {
+        matchFinished: true,
+        lastReason: reason,
+        lastSessionWinner: sessionWinnerTeam
       }).catch(() => {});
+      addTimer(() => {
+        if (!window.firebaseClient || !window.activePlayerRoomPin) return;
+        window.firebaseClient.patchRoom(window.activePlayerRoomPin, {
+          status: 'finished',
+          endedAt: Date.now()
+        }).catch(() => {});
+      }, 3400);
     }
   }
 
@@ -1415,7 +1562,10 @@
     }
     syncPlayerProgressToRoom(false);
     initAudio();
-    playFanfare();
+    if (typeof playVictoryFanfare === 'function') playVictoryFanfare();
+    else playFanfare();
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('green');
+    spawnShockwave(playerUnit.x, playerUnit.y - 4, '#2ecc71');
     burstParticles(playerUnit.x, playerUnit.y - 4, ['#2ecc71', '#ffd84d', '#ffffff', '#52d669']);
 
     playerUnit.x = 20.0;
@@ -1449,7 +1599,10 @@
     }
     syncPlayerProgressToRoom(false);
     initAudio();
-    playErrorBuzz();
+    if (typeof playTagHitSfx === 'function') playTagHitSfx();
+    else playErrorBuzz();
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('red');
+    if (playerUnit) spawnShockwave(playerUnit.x, playerUnit.y - 3, '#ff4d4d');
     if (typeof gameViewport !== 'undefined' && gameViewport) {
       gameViewport.classList.remove('is-engklek-shaking');
       void gameViewport.offsetWidth;
@@ -1590,32 +1743,61 @@
     if (!active || phase === 'transition') return;
     phase = 'transition';
 
-    const reasonText = reason === 'all_finished'
-      ? 'SEMUA PENYERANG MASUK GARIS FINISH!'
-      : (reason === 'all_caught'
-          ? 'SEMUA PENYERANG TERTANGKAP HABIS!'
-          : 'WAKTU SESI HABIS!');
-
-    initAudio();
-    playFanfare();
+    const reasonText = getReasonSubtitle(reason);
+    const attackerWonSession = (reason === 'all_finished');
+    const localWonSession = (role === 'penyerang') ? attackerWonSession : !attackerWonSession;
+    const winnerLabel = attackerWonSession ? 'TIM PENYERANG MENANG!' : 'TIM BERTAHAN MENANG!';
+    const curRound = Math.max(1, Math.ceil(sessionNum / 2));
 
     if (sessionNum < totalSessions) {
-      showHudMsg(`${reasonText} Bersiap Sesi ${sessionNum + 1}: TUKAR TIM!`, 'gold');
+      const nextSess = sessionNum + 1;
+      const nextRound = Math.max(1, Math.ceil(nextSess / 2));
+      const nextRole = role === 'penyerang' ? 'penjaga' : 'penyerang';
+      const nextRoleLabel = nextRole === 'penyerang' ? 'PENYERANG (Menerobos!)' : 'PENJAGA (Tangkap Lawan!)';
+      showHudMsg(`${winnerLabel} Bersiap Sesi ${nextSess}: TUKAR TIM!`, 'gold');
       updateHudUI();
-      addTimer(() => {
-        if (!active) return;
-        sessionNum++;
-        role = role === 'penyerang' ? 'penjaga' : 'penyerang';
-        phase = 'playing';
-        setupSessionEntities();
-      }, 1900);
+      showGalahCutscene({
+        badge: `RONDE ${curRound} • SESI ${sessionNum}/${totalSessions} SELESAI`,
+        title: localWonSession ? `KAMU MENANG! (${winnerLabel})` : `KALAH SESI INI (${winnerLabel})`,
+        reason: reasonText,
+        tone: localWonSession ? 'win' : 'lose',
+        scoreALabel: 'TIM PENYERANG',
+        scoreA: teamAttackerScore,
+        scoreBLabel: 'TIM BERTAHAN',
+        scoreB: teamDefenderScore,
+        nextText: `Bersiap Ronde ${nextRound} (Sesi ${nextSess}/${totalSessions}) • Sekarang Kamu: ${nextRoleLabel}`,
+        durationMs: 3300,
+        isFinal: false,
+        onDone: () => {
+          sessionNum = nextSess;
+          role = nextRole;
+          phase = 'playing';
+          setupSessionEntities();
+        }
+      });
     } else {
+      const grandWinner = teamAttackerScore > teamDefenderScore
+        ? 'TIM PENYERANG JUARA!'
+        : (teamDefenderScore > teamAttackerScore ? 'TIM BERTAHAN JUARA!' : 'PERTANDINGAN SERI!');
+      const tone = teamAttackerScore === teamDefenderScore
+        ? 'draw'
+        : ((role === 'penyerang' && teamAttackerScore > teamDefenderScore) || (role === 'penjaga' && teamDefenderScore > teamAttackerScore) ? 'win' : 'lose');
       showHudMsg(`${reasonText} Permainan Selesai! Menghitung MVP...`, 'ok');
       updateHudUI();
-      addTimer(() => {
-        if (!active) return;
-        finishToPodium();
-      }, 1700);
+      showGalahCutscene({
+        badge: `SEMUA RONDE SELESAI (${Math.ceil(totalSessions / 2)} RONDE)`,
+        title: grandWinner,
+        reason: reasonText,
+        tone,
+        scoreALabel: 'TIM PENYERANG',
+        scoreA: teamAttackerScore,
+        scoreBLabel: 'TIM BERTAHAN',
+        scoreB: teamDefenderScore,
+        nextText: 'Menghitung Skor Akhir & MVP menuju Podium...',
+        durationMs: 2800,
+        isFinal: true,
+        onDone: () => finishToPodium()
+      });
     }
   }
 
@@ -1627,8 +1809,9 @@
     teamAScore = Number(gs.teamAScore) || 0;
     teamBScore = Number(gs.teamBScore) || 0;
     totalSessions = Number(gs.totalSessions) || totalSessions;
-    if (Number(gs.sessionEndAt) > 0) sessionEndAt = Number(gs.sessionEndAt);
+    if (Number(gs.sessionEndAt) > 0 && phase === 'playing') sessionEndAt = Number(gs.sessionEndAt);
 
+    const nowWall = Date.now();
     const playersMap = room.players || {};
     remoteUnits.forEach((u, pid) => {
       const rp = playersMap[pid];
@@ -1644,26 +1827,75 @@
       u.isSpeed = Boolean(rp.galahSpeed);
       u.sergapUntil = Number(rp.galahSergapUntil) || 0;
 
-      const newStatus = rp.galahStatus || 'active';
-      if (newStatus !== u.status) {
-        u.status = newStatus;
-        if (newStatus === 'caught') setUnitSpectateVisual(u, 'SPECTATE');
-        else if (newStatus === 'finished') setUnitSpectateVisual(u, 'FINISH');
+      const incomingStatus = rp.galahStatus || 'active';
+      const inGrace = nowWall < sessionGraceIgnoreSpectateUntil || phase === 'transition';
+      const effectiveStatus = (inGrace && incomingStatus !== 'active') ? 'active' : incomingStatus;
+      if (effectiveStatus === 'active') {
+        u.status = 'active';
+        clearUnitSpectateVisual(u);
+      } else if (effectiveStatus !== u.status) {
+        u.status = effectiveStatus;
+        if (effectiveStatus === 'caught') setUnitSpectateVisual(u, 'SPECTATE');
+        else if (effectiveStatus === 'finished') setUnitSpectateVisual(u, 'FINISH');
       }
       const moved = Math.hypot(u.x - oldX, u.y - oldY) > 0.08;
       renderUnitDom(u, moved, performance.now());
     });
 
-    // Pergantian sesi / tukar peran serentak antar semua pemain
+    // Cutscene akhir pertandingan saat semua ronde selesai bersama
+    if (gs.matchFinished && !matchCutsceneShown) {
+      matchCutsceneShown = true;
+      const grandWinner = teamAScore > teamBScore ? 'A' : (teamBScore > teamAScore ? 'B' : 'DRAW');
+      const tone = grandWinner === 'DRAW' ? 'draw' : (grandWinner === myTeam ? 'win' : 'lose');
+      const titleText = grandWinner === 'DRAW'
+        ? 'PERTANDINGAN SERI!'
+        : (grandWinner === myTeam ? `TIM ${grandWinner} JUARA! (KAMU MENANG!)` : `TIM ${grandWinner} JUARA!`);
+      showGalahCutscene({
+        badge: `HASIL AKHIR GALAH ASIN • ${Math.ceil(totalSessions / 2)} RONDE`,
+        title: titleText,
+        reason: getReasonSubtitle(gs.lastReason),
+        tone,
+        scoreALabel: `TIM A${myTeam === 'A' ? ' (KAMU)' : ''}`,
+        scoreA: teamAScore,
+        scoreBLabel: `TIM B${myTeam === 'B' ? ' (KAMU)' : ''}`,
+        scoreB: teamBScore,
+        nextText: 'Menyiapkan Podium Juara untuk Semua Pemain...',
+        durationMs: 3000,
+        isFinal: true,
+        onDone: () => finishToPodium()
+      });
+      return;
+    }
+
+    // Pergantian sesi / tukar peran serentak antar semua pemain DENGAN CUTSCENE JEDA
     const remoteSess = Number(gs.sessionNum) || 1;
     if (remoteSess > sessionNum && phase !== 'transition') {
-      sessionNum = remoteSess;
-      if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
-      phase = 'playing';
-      initAudio();
-      playFanfare();
-      setupSessionEntities();
-      showToast(`Sesi ${sessionNum}/${totalSessions}: Tukar Peran!`, 'success');
+      const finishedSess = sessionNum;
+      const finishedRound = Math.max(1, Math.ceil(finishedSess / 2));
+      const nextRound = Math.max(1, Math.ceil(remoteSess / 2));
+      const winnerTeam = gs.lastSessionWinner || (teamAScore >= teamBScore ? 'A' : 'B');
+      const iWonSession = winnerTeam === myTeam;
+      const teamAAttNext = gs.teamAAttacking !== false;
+      const nextMyRole = (myTeam === 'A' ? teamAAttNext : !teamAAttNext) ? 'PENYERANG (Menerobos!)' : 'PENJAGA (Tangkap Lawan!)';
+
+      showGalahCutscene({
+        badge: `RONDE ${finishedRound} • SESI ${finishedSess}/${totalSessions} SELESAI`,
+        title: iWonSession ? `TIM ${winnerTeam} MENANG! (KAMU MENANG!)` : `TIM ${winnerTeam} MENANG! (KALAH SESI INI)`,
+        reason: getReasonSubtitle(gs.lastReason),
+        tone: iWonSession ? 'win' : 'lose',
+        scoreALabel: `TIM A${myTeam === 'A' ? ' (KAMU)' : ''}`,
+        scoreA: teamAScore,
+        scoreBLabel: `TIM B${myTeam === 'B' ? ' (KAMU)' : ''}`,
+        scoreB: teamBScore,
+        nextText: `Bersiap Ronde ${nextRound} • Tukar Peran! Sekarang Kamu: ${nextMyRole}`,
+        durationMs: 3300,
+        isFinal: false,
+        onDone: () => {
+          sessionNum = remoteSess;
+          phase = 'playing';
+          setupSessionEntities();
+        }
+      });
     }
 
     updateHudUI(Date.now());
@@ -1682,12 +1914,16 @@
     if (role === 'penyerang') {
       actionActiveUntil = now + DASH_DURATION_MS;
       actionCooldownUntil = now + DASH_COOLDOWN_MS;
-      playTone(620, 'triangle', 0.08, 0.11);
+      if (typeof playWhooshSfx === 'function') playWhooshSfx();
+      else playTone(620, 'triangle', 0.08, 0.11);
+      spawnShockwave(playerUnit.x, playerUnit.y - 2, '#ffd84d');
       burstParticles(playerUnit.x, playerUnit.y - 2, ['#ffd84d', '#ffffff']);
     } else {
       actionActiveUntil = now + SERGAP_DURATION_MS;
       actionCooldownUntil = now + SERGAP_COOLDOWN_MS;
-      playTone(480, 'sawtooth', 0.07, 0.09);
+      if (typeof playWhooshSfx === 'function') playWhooshSfx();
+      else playTone(480, 'sawtooth', 0.07, 0.09);
+      spawnShockwave(playerUnit.x, playerUnit.y - 2, '#ff7675');
       playerUnit.el.classList.remove('is-sergap');
       void playerUnit.el.offsetWidth;
       playerUnit.el.classList.add('is-sergap');
@@ -1704,18 +1940,23 @@
     ownedSkill = null;
     const now = Date.now();
     initAudio();
-    playSuccessChime();
+    if (typeof playPowerUpSfx === 'function') playPowerUpSfx();
+    else playSuccessChime();
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('gold');
 
     if (skill.id === 'shield') {
       shieldArmed = true;
+      spawnShockwave(playerUnit.x, playerUnit.y - 3, '#52d669');
       burstParticles(playerUnit.x, playerUnit.y - 3, ['#52d669', '#ffffff']);
       showHudMsg('🛡️ Perisai Bambu diaktifkan! Kebal 1x tangkapan penjaga!', 'ok');
     } else if (skill.id === 'speed') {
       speedBoostUntil = now + 7000;
+      spawnShockwave(playerUnit.x, playerUnit.y - 3, '#48c9b0');
       burstParticles(playerUnit.x, playerUnit.y - 3, ['#48c9b0', '#ffd84d']);
       showHudMsg('⚡ Langkah Kilat aktif selama 7 detik! (+50% kecepatan)', 'ok');
     } else if (skill.id === 'ghost') {
       ghostUntil = now + 3500;
+      spawnShockwave(playerUnit.x, playerUnit.y - 3, '#a29bfe');
       burstParticles(playerUnit.x, playerUnit.y - 3, ['#a29bfe', '#ffffff']);
       showHudMsg('💨 Jurus Halimun aktif selama 3.5 detik! Tembus penjaga!', 'ok');
     }
@@ -1761,6 +2002,7 @@
 
   async function finishToPodium() {
     clearAllTimers();
+    hideGalahCutscene();
     if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
     active = false;
     phase = 'idle';
@@ -1832,7 +2074,10 @@
 
   function enter() {
     clearAllTimers();
+    hideGalahCutscene();
     active = true;
+    matchCutsceneShown = false;
+    sessionGraceIgnoreSpectateUntil = 0;
     isMultiplayer = Boolean(window.firebaseClient && window.activePlayerRoomPin && window.activeRoomData && window.activeRoomData.galahState);
     myPid = (window.firebaseClient && window.activePlayerRoomPin)
       ? window.firebaseClient.getPlayerSessionId()
@@ -1879,6 +2124,8 @@
 
   function exit() {
     clearAllTimers();
+    hideGalahCutscene();
+    matchCutsceneShown = false;
     if (typeof stopQuestionTimers === 'function') stopQuestionTimers();
     active = false;
     isMultiplayer = false;

@@ -75,6 +75,184 @@ function playErrorBuzz() {
   playTone(130, 'sawtooth', 0.2, 0.12);
 }
 
+let lastUiHoverSfxAt = 0;
+function playUiHover() {
+  if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+  const now = performance.now();
+  if (now - lastUiHoverSfxAt < 75) return;
+  lastUiHoverSfxAt = now;
+  playTone(540, 'triangle', 0.03, 0.025);
+}
+
+function playUiClick() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    playTone(420, 'triangle', 0.04, 0.06);
+    setTimeout(() => playTone(660, 'triangle', 0.045, 0.055), 24);
+  } catch (_) {}
+}
+
+function playWhooshSfx() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    const dur = 0.2;
+    const bufSize = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) ch[i] = Math.random() * 2 - 1;
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(1.8, audioCtx.currentTime);
+    filter.frequency.setValueAtTime(340, audioCtx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(1500, audioCtx.currentTime + dur);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.09, audioCtx.currentTime + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start();
+    src.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+
+function playTagHitSfx() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(175, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(52, audioCtx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.19);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.19);
+    setTimeout(() => playTone(260, 'square', 0.06, 0.08), 25);
+  } catch (_) {}
+}
+
+function playPowerUpSfx() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+      setTimeout(() => playTone(f, 'triangle', 0.11, 0.13), i * 44);
+    });
+  } catch (_) {}
+}
+
+function playCountdownBeep(isGo = false) {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (isGo) {
+      playTone(783.99, 'triangle', 0.18, 0.14);
+      setTimeout(() => playTone(1046.5, 'triangle', 0.22, 0.15), 40);
+    } else {
+      playTone(523.25, 'triangle', 0.09, 0.11);
+    }
+  } catch (_) {}
+}
+
+function playVictoryFanfare() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((f, i) => {
+      setTimeout(() => {
+        playTone(f, 'triangle', i === notes.length - 1 ? 0.34 : 0.14, 0.14);
+        playTone(f * 0.5, 'sine', 0.14, 0.07);
+      }, i * 85);
+    });
+  } catch (_) {}
+}
+
+function playDefeatJingle() {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    const notes = [440, 369.99, 293.66];
+    notes.forEach((f, i) => {
+      setTimeout(() => playTone(f, 'triangle', i === 2 ? 0.32 : 0.15, 0.12), i * 120);
+    });
+  } catch (_) {}
+}
+
+function spawnUiClickBurst(clientX, clientY, colors) {
+  if (typeof clientX !== 'number' || typeof clientY !== 'number' || (clientX === 0 && clientY === 0)) return;
+  const host = document.getElementById('gameViewport') || document.body;
+  if (!host) return;
+  const rect = host.getBoundingClientRect();
+  const relX = host === document.body ? clientX : clientX - rect.left;
+  const relY = host === document.body ? clientY : clientY - rect.top;
+  const palette = colors || ['#ffd84d', '#fff6d6', '#ff9f43', '#52d669'];
+  for (let i = 0; i < 8; i++) {
+    const spark = document.createElement('span');
+    spark.className = 'ui-click-spark';
+    const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
+    const dist = 16 + Math.random() * 24;
+    spark.style.left = relX + 'px';
+    spark.style.top = relY + 'px';
+    spark.style.setProperty('--spark-tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+    spark.style.setProperty('--spark-ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
+    spark.style.setProperty('--spark-c', palette[i % palette.length]);
+    host.appendChild(spark);
+    setTimeout(() => spark.remove(), 460);
+  }
+}
+
+function triggerScreenFlash(tone = 'gold') {
+  const host = document.getElementById('gameViewport') || document.body;
+  if (!host) return;
+  let flashEl = document.getElementById('globalScreenFlash');
+  if (!flashEl) {
+    flashEl = document.createElement('div');
+    flashEl.id = 'globalScreenFlash';
+    flashEl.className = 'global-screen-flash';
+    host.appendChild(flashEl);
+  }
+  flashEl.className = `global-screen-flash is-${tone || 'gold'}`;
+  void flashEl.offsetWidth;
+  flashEl.classList.add('is-active');
+}
+
+(function attachGlobalMenuPolish() {
+  const UI_SELECTOR = '.s1-join-btn, .s1-host-btn, .host-clickable, .host-px-btn, .setup-opt-pill, .q-opt-btn, .engklek-pu-btn, .engklek-hud-btn, .engklek-guide-btn, .char-btn-confirm, .saung-btn, .podium-btn, .galah-skip-intro-btn';
+  let lastHoverTarget = null;
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target && e.target.closest ? e.target.closest(UI_SELECTOR) : null;
+    if (!target || target === lastHoverTarget || target.disabled) return;
+    lastHoverTarget = target;
+    playUiHover();
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (lastHoverTarget && e.target && !lastHoverTarget.contains(e.relatedTarget)) {
+      lastHoverTarget = null;
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const target = e.target && e.target.closest ? e.target.closest(UI_SELECTOR) : null;
+    if (!target || target.disabled) return;
+    initAudio();
+    playUiClick();
+    spawnUiClickBurst(e.clientX, e.clientY);
+  }, true);
+})();
+
 // Elements
 const scene1 = document.getElementById('scene1');
 const scene2 = document.getElementById('scene2');
