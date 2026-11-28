@@ -1472,7 +1472,7 @@
 
     const q = pickRandomEngklekQuestion(usedQuestionIds);
     usedQuestionIds.push(q.id);
-    if (usedQuestionIds.length > 20) usedQuestionIds.shift();
+    if (usedQuestionIds.length > 200) usedQuestionIds.shift();
 
     let resolvedResult = null;
     if (debuffPct > 0) {

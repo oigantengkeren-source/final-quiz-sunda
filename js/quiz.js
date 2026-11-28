@@ -359,6 +359,7 @@ let questionReturnScene = null;
 let questionReturnHint = '';
 let activeQuestionState = null;
 let lastSimulatedQuestionId = null;
+let questionHistoryKeys = [];
 let quizTimerRafId = null;
 let quizAutoCloseTimer = null;
 
@@ -431,11 +432,79 @@ function getActiveEngklekQuestionPool() {
   return ENGKLEK_QUESTION_BANK;
 }
 
+function getQuestionStableKey(q) {
+  if (!q || typeof q !== 'object') return '';
+  if (q.id !== undefined && q.id !== null && String(q.id).trim() !== '') {
+    return `id:${String(q.id).trim()}`;
+  }
+  return `txt:${String(q.question || '').trim()}`;
+}
+
 function pickRandomEngklekQuestion(excludeIds = []) {
   const bank = getActiveEngklekQuestionPool();
-  const pool = bank.filter((q) => !excludeIds.includes(q.id));
-  const source = pool.length > 0 ? pool : bank;
-  return source[Math.floor(Math.random() * source.length)];
+  if (!Array.isArray(bank) || bank.length === 0) return null;
+  if (bank.length === 1) {
+    const onlyKey = getQuestionStableKey(bank[0]);
+    questionHistoryKeys.push(onlyKey);
+    return bank[0];
+  }
+
+  // Bangun daftar kunci pengecualian dari histori global & excludeIds caller (terbaru di belakang)
+  const callerKeys = Array.isArray(excludeIds)
+    ? excludeIds.map((x) => (x !== undefined && x !== null ? `id:${String(x).trim()}` : '')).filter(Boolean)
+    : [];
+
+  const mergedOrder = [];
+  const seenInMerged = new Set();
+  const recentFirst = [...questionHistoryKeys, ...callerKeys];
+  for (let i = 0; i < recentFirst.length; i++) {
+    const k = recentFirst[i];
+    if (!k) continue;
+    const prevIdx = mergedOrder.indexOf(k);
+    if (prevIdx !== -1) mergedOrder.splice(prevIdx, 1);
+    mergedOrder.push(k);
+    seenInMerged.add(k);
+  }
+
+  // 1) Prioritaskan soal yang BELUM pernah muncul sama sekali di sesi/histori
+  const unseen = bank.filter((q) => !seenInMerged.has(getQuestionStableKey(q)));
+  let chosen = null;
+
+  if (unseen.length > 0) {
+    chosen = unseen[Math.floor(Math.random() * unseen.length)];
+  } else {
+    // 2) Semua soal di bank sudah pernah keluar -> paksa reroll JAUH (larang soal terbaru + jaga jarak minimal ~75% ukuran bank)
+    const lastKey = mergedOrder.length > 0 ? mergedOrder[mergedOrder.length - 1] : '';
+    const minFarGap = Math.max(1, Math.min(bank.length - 1, Math.floor(bank.length * 0.75)));
+    const blockedRecent = new Set(mergedOrder.slice(-minFarGap));
+    if (lastKey) blockedRecent.add(lastKey);
+
+    let farPool = bank.filter((q) => !blockedRecent.has(getQuestionStableKey(q)));
+
+    // Fallback berurutan: ambil soal yang paling lama tidak muncul (urutan terlama di mergedOrder)
+    if (farPool.length === 0) {
+      const rankMap = new Map();
+      mergedOrder.forEach((k, idx) => rankMap.set(k, idx));
+      const nonLast = bank.filter((q) => getQuestionStableKey(q) !== lastKey);
+      const candidates = nonLast.length > 0 ? nonLast : bank;
+      candidates.sort((a, b) => (rankMap.get(getQuestionStableKey(a)) ?? -1) - (rankMap.get(getQuestionStableKey(b)) ?? -1));
+      const takeCount = Math.max(1, Math.min(candidates.length, Math.ceil(bank.length * 0.3)));
+      farPool = candidates.slice(0, takeCount);
+    }
+
+    chosen = farPool[Math.floor(Math.random() * farPool.length)];
+  }
+
+  const chosenKey = getQuestionStableKey(chosen);
+  if (chosenKey) {
+    const existingIdx = questionHistoryKeys.indexOf(chosenKey);
+    if (existingIdx !== -1) questionHistoryKeys.splice(existingIdx, 1);
+    questionHistoryKeys.push(chosenKey);
+    if (questionHistoryKeys.length > 200) {
+      questionHistoryKeys = questionHistoryKeys.slice(-200);
+    }
+  }
+  return chosen;
 }
 
 function closeQuestionScreen() {
