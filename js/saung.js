@@ -774,8 +774,12 @@ window.addEventListener('keyup', (e) => {
 });
 
 // GAME LOOP UNTUK PERGERAKAN PEMAIN DI TANAH (DELTA-TIME AGAR SAMA DI HP & PC)
-const LIVING_SPEED_PER_SEC = 28.5;
+const LIVING_SPEED_PER_SEC = 22.5;
 let livingLastFrameTs = null;
+let _livingLastLeft = '';
+let _livingLastTop = '';
+let _livingLastFlip = null;
+let _livingLastSrc = '';
 function updateLivingMovement(ts) {
   if (!sceneLivingSaung.classList.contains('active') || !livingPlayerStage) {
     livingLastFrameTs = null;
@@ -861,9 +865,17 @@ function updateLivingMovement(ts) {
       isMoving = movedDist > 0.02;
     }
 
-    livingPlayerStage.style.left = livingPlayerPos.x.toFixed(2) + '%';
-    livingPlayerStage.style.top = livingPlayerPos.y.toFixed(2) + '%';
-    syncLivingGroundDepth();
+    const nextLeft = livingPlayerPos.x.toFixed(2) + '%';
+    const nextTop = livingPlayerPos.y.toFixed(2) + '%';
+    if (_livingLastLeft !== nextLeft) {
+      _livingLastLeft = nextLeft;
+      livingPlayerStage.style.left = nextLeft;
+    }
+    if (_livingLastTop !== nextTop) {
+      _livingLastTop = nextTop;
+      livingPlayerStage.style.top = nextTop;
+    }
+    if (isMoving) syncLivingGroundDepth();
 
     // Pintu transisi otomatis di sisi paling kanan Halaman Saung Dekat -> Halaman Engklek
     if (!isSceneTransitioning && pendingSitTarget === null && Date.now() >= livingPortalReadyAt && dx > 0 && livingPlayerPos.x >= 91.2) {
@@ -880,14 +892,18 @@ function updateLivingMovement(ts) {
     // Arah hadap karakter (hanya flip horizontal saat pose samping)
     if (livingPlayerBody) {
       const flipX = (livingFacingDir === 'side' && livingFacingRight) ? -1 : 1;
-      livingPlayerBody.style.transform = 'scaleX(' + flipX + ')';
+      if (_livingLastFlip !== flipX) {
+        _livingLastFlip = flipX;
+        livingPlayerBody.style.transform = 'scaleX(' + flipX + ')';
+      }
     }
 
     if (isJumping) {
       livingPlayerStage.classList.remove('walking');
       livingLastAnimDir = '';
       const jumpSrc = getJumpSpriteSrc(activeSet, livingFacingDir);
-      if (livingPlayerSprite && !livingPlayerSprite.src.endsWith(jumpSrc)) {
+      if (livingPlayerSprite && _livingLastSrc !== jumpSrc) {
+        _livingLastSrc = jumpSrc;
         livingPlayerSprite.src = jumpSrc;
       }
     } else if (isMoving) {
@@ -900,14 +916,16 @@ function updateLivingMovement(ts) {
         livingLastAnimDir = livingFacingDir;
         charWalkIndex = 0;
         charWalkTimer = now;
-        if (livingPlayerSprite) {
+        if (livingPlayerSprite && _livingLastSrc !== frames[0]) {
+          _livingLastSrc = frames[0];
           livingPlayerSprite.src = frames[0];
         }
         playLivingStepSound();
       } else if (now - charWalkTimer >= 145) {
         charWalkTimer = now;
         charWalkIndex = (charWalkIndex + 1) % frames.length;
-        if (livingPlayerSprite) {
+        if (livingPlayerSprite && _livingLastSrc !== frames[charWalkIndex]) {
+          _livingLastSrc = frames[charWalkIndex];
           livingPlayerSprite.src = frames[charWalkIndex];
         }
         // Bunyikan langkah kaki saat kaki menyentuh tanah (frame 0 = kanan, frame 2 = kiri)
@@ -925,7 +943,8 @@ function updateLivingMovement(ts) {
         const idleSrc = livingFacingDir === 'down'
           ? activeSet.down
           : (livingFacingDir === 'up' ? activeSet.up : activeSet.neutral);
-        if (!livingPlayerSprite.src.endsWith(idleSrc)) {
+        if (_livingLastSrc !== idleSrc) {
+          _livingLastSrc = idleSrc;
           livingPlayerSprite.src = idleSrc;
         }
       }

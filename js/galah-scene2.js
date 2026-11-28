@@ -23,12 +23,12 @@
   const START = { x: -3.5, y: 98.5 };
   const GATE = { x: 19.5, y: 82.0 };
 
-  const ENTRY_DELAY_MS = 350;
-  const STAGGER_MS = 380;
-  const SPEED_PCT_PER_SEC = 26.5;
+  const ENTRY_DELAY_MS = 450;
+  const STAGGER_MS = 450;
+  const SPEED_PCT_PER_SEC = 21.0;
   const DUST_LIFE_MS = 600;
   const DUST_POOL_SIZE = 28;
-  const TRANSITION_TO_SCENE3_HOLD_MS = 2200;
+  const TRANSITION_TO_SCENE3_HOLD_MS = 2600;
 
   // 4 Penjaga (4 persimpangan garis tengah) & 4 Penyerang (depan garis kiri, tanpa penonton)
   const FORMATION = [

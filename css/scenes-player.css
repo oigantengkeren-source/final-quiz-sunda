@@ -1832,12 +1832,10 @@
   right: 0;
   width: clamp(192px, 24vw, 232px);
   padding: 12px;
-  background: rgba(20, 22, 28, 0.76);
+  background: rgba(18, 20, 26, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 20px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: none;
 }
 
@@ -3170,6 +3168,30 @@
   45% { transform: translate(-5px, -3px); }
   60% { transform: translate(5px, 3px); }
   75% { transform: translate(-3px, 2px); }
+}
+
+/* Engklek Extra Micro-VFX: Tile Landing Ripple & Sawah/PowerUp Shockwave */
+.engklek-tile-ripple {
+  position: absolute;
+  width: 34px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--r-color, #ffd84d);
+  box-shadow: 0 0 12px var(--r-color, rgba(255, 216, 77, 0.7));
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: engklekTileRippleAnim 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes engklekTileRippleAnim {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.6);
+  }
 }
 
 /* Panic Vignette (Low Quiz Time Alert) */

@@ -688,8 +688,8 @@
     if (r.spriteEl && r.spriteSet) r.spriteEl.src = r.spriteSet.jumpSide || r.spriteSet.neutral;
 
     const startTs = performance.now();
-    const dur = overGacuk ? 540 : 390;
-    const arcHeight = overGacuk ? 12 : 7;
+    const dur = overGacuk ? 680 : 490;
+    const arcHeight = overGacuk ? 12.5 : 7.5;
 
     const stepHop = (now) => {
       if (!isActive || !r.isAnimatingHop) return;
@@ -704,12 +704,24 @@
       } else {
         r.isAnimatingHop = false;
         positionRacerOnTile(r, nextIdx, true);
+        spawnTileRipple(to.x, to.y + 1, r.onFire ? '#ff9f43' : r.color);
         if (!r.isRemote) playTone(190, 'sine', 0.04, 0.06);
         syncBoardVisuals();
         if (onDone) onDone();
       }
     };
     requestAnimationFrame(stepHop);
+  }
+
+  function spawnTileRipple(xPct, yPct, color = '#ffd84d') {
+    if (!burstLayerEl) return;
+    const rip = document.createElement('span');
+    rip.className = 'engklek-tile-ripple';
+    rip.style.left = xPct + '%';
+    rip.style.top = yPct + '%';
+    rip.style.setProperty('--r-color', color);
+    burstLayerEl.appendChild(rip);
+    setTimeout(() => rip.remove(), 580);
   }
 
   function syncRacerVfx(r) {
@@ -1334,7 +1346,11 @@
       tileObj.btn.classList.add('is-pop');
     }
     const t = TILES[idx];
-    if (t) burstParticles(t.cx, t.cy - 4, [r.color, '#ffd84d', '#ffffff']);
+    if (t) {
+      spawnTileRipple(t.cx, t.cy + 1, r.color);
+      burstParticles(t.cx, t.cy - 4, [r.color, '#ffd84d', '#ffffff']);
+      spawnFloat({ x: t.cx, y: t.cy - 6 }, '+SAWAH!', r.color);
+    }
     broadcastEventFeed(`${r.name} mengklaim Sawah Petak ${idx + 1}!`, r.color);
     initAudio();
     playSuccessChime();
@@ -1640,6 +1656,8 @@
 
       player.gacukIndex = hitIdx;
       playTone(260, 'sine', 0.06, 0.1);
+      spawnTileRipple(clampedX, clampedY + 1, '#ffd84d');
+      burstParticles(clampedX, clampedY, ['#ffd84d', '#ffffff', '#ff9f43']);
       if (gacukStoneEl) {
         gacukStoneEl.style.left = clampedX.toFixed(2) + '%';
         gacukStoneEl.style.top = clampedY.toFixed(2) + '%';
@@ -1677,7 +1695,7 @@
 
     gacukStoneEl.classList.add('active');
     const startTs = performance.now();
-    const dur = 440;
+    const dur = 560;
     const stepThrow = (now) => {
       if (!isActive) return;
       const raw = Math.min(1, (now - startTs) / dur);
@@ -1735,7 +1753,7 @@
       initAudio();
       if (typeof playCountdownBeep === 'function') playCountdownBeep(txt === 'GO!');
       else playTone(txt === 'GO!' ? 784 : 523, 'triangle', 0.08, 0.12);
-      addTimer(next, txt === 'GO!' ? 420 : 620);
+      addTimer(next, txt === 'GO!' ? 520 : 780);
     };
     next();
   }

@@ -1,0 +1,5 @@
+*.zip
+.git
+.vscode
+.idea
+PANDUAN_BACKEND_ANTIGRAVITY.md

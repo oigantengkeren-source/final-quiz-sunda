@@ -32,30 +32,37 @@
   }
 
   // =========================================================
-  // PRELOAD ASET ANIMASI HALAMAN 1 & LATAR HALAMAN 2
+  // LAZY PRELOAD ASET ANIMASI HALAMAN 1 & LATAR HALAMAN 2
   // =========================================================
   const FLY_FRAME_COUNT = 12;
   const flyFrameSrcs = Array.from(
     { length: FLY_FRAME_COUNT },
     (_, i) => `assets/burung-terbang/frame-${i + 1}.png`
   );
-  flyFrameSrcs.forEach((src) => {
-    const im = new Image();
-    im.src = src;
-  });
-
   const CANOPY_BEFORE_SRC = 'assets/pohon-kelapa-daun-before.png';
   const CANOPY_AFTER_SRC = 'assets/pohon-kelapa-daun.png';
-  [
-    CANOPY_BEFORE_SRC,
-    CANOPY_AFTER_SRC,
-    'assets/kelapa-jatuh.png',
-    'assets/debu.png',
-    'assets/halaman2/lapangan.png'
-  ].forEach((src) => {
-    const im = new Image();
-    im.src = src;
-  });
+  let galahScene1AssetsPreloaded = false;
+  function preloadGalahScene1AssetsOnce() {
+    if (galahScene1AssetsPreloaded) return;
+    galahScene1AssetsPreloaded = true;
+    [
+      ...flyFrameSrcs,
+      CANOPY_BEFORE_SRC,
+      CANOPY_AFTER_SRC,
+      'assets/kelapa-jatuh.png',
+      'assets/debu.png',
+      'assets/halaman2/lapangan.png'
+    ].forEach((src) => {
+      const im = new Image();
+      im.src = src;
+    });
+    CHARACTERS.forEach((cfg) => {
+      PART_NAMES.forEach((part) => {
+        const preload = new Image();
+        preload.src = `assets/karakter/${cfg.id}/${part}.png`;
+      });
+    });
+  }
 
   // =========================================================
   // POOL EFEK JALAN BERDEBU
@@ -124,8 +131,8 @@
     'kepala'
   ];
 
-  const STAGGER_MS = 520;
-  const RUN_DURATION_MS = 5400;
+  const STAGGER_MS = 620;
+  const RUN_DURATION_MS = 6400;
 
   const CHARACTERS = [
     { id: 'karakter-1', delayMs: 0 * STAGGER_MS, yOffset: 0.0, strideHz: 2.6, phaseOffset: 0.0, hairTrailBase: 0 },
@@ -143,13 +150,6 @@
     p1: { x: 48.0, y: 88.5, scale: 0.76 },
     p2: { x: 109.0, y: 97.5, scale: 1.06 }
   };
-
-  CHARACTERS.forEach((cfg) => {
-    PART_NAMES.forEach((part) => {
-      const preload = new Image();
-      preload.src = `assets/karakter/${cfg.id}/${part}.png`;
-    });
-  });
 
   function createRunnerRig(cfg) {
     const rig = document.createElement('div');
@@ -476,6 +476,7 @@
 
   function enter() {
     if (!scene1El) return;
+    preloadGalahScene1AssetsOnce();
     if (window.GalahAsinScene2) window.GalahAsinScene2.reset();
     if (window.GalahAsinScene3) window.GalahAsinScene3.reset();
     sceneActive = true;

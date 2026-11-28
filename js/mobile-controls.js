@@ -238,8 +238,12 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-const TOPDOWN_SPEED_PER_SEC = 26.5;
+const TOPDOWN_SPEED_PER_SEC = 20.5;
 let topDownLastFrameTs = null;
+let _tdLastLeft = '';
+let _tdLastTop = '';
+let _tdLastFlip = null;
+let _tdLastSrc = '';
 function updateTopDownMovement(ts) {
   if (!sceneTopDownEngklek || !sceneTopDownEngklek.classList.contains('active') || !topdownPlayerStage) {
     topDownLastFrameTs = null;
@@ -332,8 +336,10 @@ function updateTopDownMovement(ts) {
       }
     }
 
-    topdownPlayerStage.style.left = topDownPos.x.toFixed(2) + '%';
-    topdownPlayerStage.style.top = topDownPos.y.toFixed(2) + '%';
+    const tdLeft = topDownPos.x.toFixed(2) + '%';
+    const tdTop = topDownPos.y.toFixed(2) + '%';
+    if (_tdLastLeft !== tdLeft) { _tdLastLeft = tdLeft; topdownPlayerStage.style.left = tdLeft; }
+    if (_tdLastTop !== tdTop) { _tdLastTop = tdTop; topdownPlayerStage.style.top = tdTop; }
 
     // Pintu transisi kembali ke Halaman Saung Dekat saat mendekati setengah bagian depan saung (hanya saat jalan manual atau klik pintu Saung)
     const allowSaungPortal = (dx !== 0 || dy !== 0) || topDownSaungDoorGoal;
@@ -349,14 +355,18 @@ function updateTopDownMovement(ts) {
     const isJumping = stepPlayerJump('topdown', topdownPlayerStage);
     if (topdownPlayerBody) {
       const flipX = (topDownFacingDir === 'side' && topDownFacingRight) ? -1 : 1;
-      topdownPlayerBody.style.transform = 'scaleX(' + flipX + ')';
+      if (_tdLastFlip !== flipX) {
+        _tdLastFlip = flipX;
+        topdownPlayerBody.style.transform = 'scaleX(' + flipX + ')';
+      }
     }
 
     if (isJumping) {
       topdownPlayerStage.classList.remove('walking');
       topDownLastAnimDir = '';
       const jumpSrc = getJumpSpriteSrc(activeSet, topDownFacingDir);
-      if (topdownPlayerSprite && !topdownPlayerSprite.src.endsWith(jumpSrc)) {
+      if (topdownPlayerSprite && _tdLastSrc !== jumpSrc) {
+        _tdLastSrc = jumpSrc;
         topdownPlayerSprite.src = jumpSrc;
       }
     } else if (isMoving) {
@@ -369,14 +379,16 @@ function updateTopDownMovement(ts) {
         topDownLastAnimDir = topDownFacingDir;
         topDownWalkIndex = 0;
         topDownWalkTimer = now;
-        if (topdownPlayerSprite) {
+        if (topdownPlayerSprite && _tdLastSrc !== frames[0]) {
+          _tdLastSrc = frames[0];
           topdownPlayerSprite.src = frames[0];
         }
         playLivingStepSound();
-      } else if (now - topDownWalkTimer >= 145) {
+      } else if (now - topDownWalkTimer >= 155) {
         topDownWalkTimer = now;
         topDownWalkIndex = (topDownWalkIndex + 1) % frames.length;
-        if (topdownPlayerSprite) {
+        if (topdownPlayerSprite && _tdLastSrc !== frames[topDownWalkIndex]) {
+          _tdLastSrc = frames[topDownWalkIndex];
           topdownPlayerSprite.src = frames[topDownWalkIndex];
         }
         if (topDownWalkIndex === 0 || topDownWalkIndex === 2) {
@@ -392,7 +404,8 @@ function updateTopDownMovement(ts) {
         const idleSrc = topDownFacingDir === 'down'
           ? activeSet.down
           : (topDownFacingDir === 'up' ? activeSet.up : activeSet.neutral);
-        if (!topdownPlayerSprite.src.endsWith(idleSrc)) {
+        if (_tdLastSrc !== idleSrc) {
+          _tdLastSrc = idleSrc;
           topdownPlayerSprite.src = idleSrc;
         }
       }

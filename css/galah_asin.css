@@ -61,7 +61,13 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  contain: layout style paint;
   transition: opacity 0.85s ease-in-out, visibility 0.85s ease-in-out;
+}
+
+#sceneGalahAsin .scene-layer:not(.is-active),
+#sceneGalahAsin .scene-layer:not(.is-active) * {
+  animation-play-state: paused !important;
 }
 
 #sceneGalahAsin .scene-layer.is-active {
@@ -1081,8 +1087,7 @@
 .galah-unit-sprite {
   height: calc(13.2 * var(--vp-uh, 1cqh));
   width: auto;
-  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.48));
-  transition: filter 0.12s ease;
+  will-change: transform;
 }
 
 .galah-unit.is-player .galah-unit-sprite {
@@ -1286,7 +1291,54 @@
 }
 
 .galah-unit.is-remote {
-  transition: left 0.14s linear, top 0.14s linear;
+  will-change: left, top;
+}
+
+/* Tambahan Micro-VFX Galah Asin: Danger Line, Afterimage Trail, & Floating Score */
+.galah-guard-line.is-danger {
+  opacity: 0.92;
+  background: #ff4757 !important;
+  box-shadow: 0 0 14px rgba(255, 71, 87, 0.95);
+  animation: galahDangerPulse 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes galahDangerPulse {
+  0% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+
+.galah-afterimage {
+  position: absolute;
+  height: calc(13.2 * var(--vp-uh, 1cqh));
+  width: auto;
+  pointer-events: none;
+  z-index: 21;
+  transform: translate(-50%, -88%);
+  opacity: 0.52;
+  filter: brightness(1.35) saturate(1.4);
+  animation: galahAfterimageFade 0.34s ease-out forwards;
+}
+
+@keyframes galahAfterimageFade {
+  0% { opacity: 0.54; transform: translate(-50%, -88%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -92%) scale(0.92); }
+}
+
+.galah-float-layer {
+  z-index: 32;
+}
+
+.galah-float-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: calc(2.1 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #1b1005, 0 0 8px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  animation: engklekFloatUp 1.05s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
 }
 
 .galah-my-pill {
@@ -1342,8 +1394,7 @@
   position: absolute;
   inset: 0;
   z-index: 68;
-  background: radial-gradient(circle at 50% 45%, rgba(28, 18, 6, 0.72) 0%, rgba(10, 6, 2, 0.86) 100%);
-  backdrop-filter: blur(4px);
+  background: radial-gradient(circle at 50% 45%, rgba(28, 18, 6, 0.76) 0%, rgba(10, 6, 2, 0.9) 100%);
   display: flex;
   align-items: center;
   justify-content: center;

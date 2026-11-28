@@ -308,7 +308,7 @@ let topDownFacingRight = true;
 let topDownFacingDir = 'side'; // 'side' | 'down' | 'up'
 let topDownLastAnimDir = '';
 const topDownKeys = { left: false, right: false, up: false, down: false };
-const topDownSpeed = 0.34;
+const topDownSpeed = 0.26;
 let topDownWalkIndex = 0;
 let topDownWalkTimer = 0;
 

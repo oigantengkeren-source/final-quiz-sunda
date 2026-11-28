@@ -34,8 +34,16 @@
 
     <!-- SCENE 1: JOIN CODE -->
     <div class="scene active" id="scene1">
-      <img src="assets/backgrounds/bg_join_clean.png" alt="Sunda Empire" class="game-bg">
+      <img decoding="async" fetchpriority="high" src="assets/backgrounds/bg_join_clean.png" alt="Sunda Empire" class="game-bg">
 
+      <div id="scene1AmbientMotes" class="ambient-motes-layer" aria-hidden="true">
+        <span class="ambient-mote m-1"></span>
+        <span class="ambient-mote m-2"></span>
+        <span class="ambient-mote m-3"></span>
+        <span class="ambient-mote m-4"></span>
+        <span class="ambient-mote m-5"></span>
+        <span class="ambient-mote m-6"></span>
+      </div>
       <!-- [TOMBOL TES HOST - MUDAH DIHAPUS] -->
       <button type="button" class="s1-host-btn" id="s1HostBtn" title="Tes Masuk Host Screen">
         <svg class="s1-host-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
@@ -54,7 +62,7 @@
 
       <!-- Animated Sunda Empire Title Logo -->
       <div class="s1-logo-container" id="s1LogoContainer" title="Sunda Empire">
-        <img src="assets/props/logo_sunda_empire.png" alt="Sunda Empire Logo" class="s1-logo-animated">
+        <img decoding="async" fetchpriority="high" src="assets/props/logo_sunda_empire.png" alt="Sunda Empire Logo" class="s1-logo-animated">
         <span class="pixel-sparkle s-top-left">✦</span>
         <span class="pixel-sparkle s-top-right">✦</span>
         <span class="pixel-sparkle s-mid-right">✦</span>
@@ -78,14 +86,14 @@
 
     <!-- SCENE HOST 1: KUIS SAYA (100% ASSET PACK LAYOUT) -->
     <div class="scene host-suite-scene" id="sceneKuisSaya">
-      <img src="assets/backgrounds/bg_kuis_saya.png" alt="Kuis Saya Sunda Empire" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_kuis_saya.png" alt="Kuis Saya Sunda Empire" class="game-bg">
       <div class="hs-canvas">
-        <img src="assets_host/sign_sunda.png" alt="Sunda Empire Arena Kuis Nusantara" class="hs-asset-img ks-sign-pos">
+        <img decoding="async" src="assets_host/sign_sunda.png" alt="Sunda Empire Arena Kuis Nusantara" class="hs-asset-img ks-sign-pos">
         <button type="button" class="hs-asset-btn ks-nav-kuis-btn" id="ksSidebarHomeBtn" title="Kuis Saya" aria-label="Kuis Saya">
-          <img src="assets_host/btn_kuis_saya.png" alt="KUIS SAYA">
+          <img decoding="async" src="assets_host/btn_kuis_saya.png" alt="KUIS SAYA">
         </button>
         <button type="button" class="hs-asset-btn ks-nav-set-btn" id="ksSettingsToggleBtn" title="Pengaturan & Navigasi" aria-label="Pengaturan">
-          <img src="assets_host/btn_pengaturan.png" alt="PENGATURAN">
+          <img decoding="async" src="assets_host/btn_pengaturan.png" alt="PENGATURAN">
         </button>
         <div class="hs-dropdown-menu ks-set-menu-pos" id="ksSettingsMenu">
           <button type="button" class="hs-drop-item" id="kuisBackHomeBtn">← Kembali ke Beranda</button>
@@ -102,25 +110,25 @@
         </div>
         <button type="button" class="hs-asset-btn host-px-btn is-parchment ks-home-btn-pos" id="ksBackHomeQuickBtn" title="Kembali ke Halaman Join">← Beranda</button>
         <button type="button" class="hs-asset-btn ks-sound-pos host-sound-sync" id="ksSoundBtn" title="Suara Efek" aria-label="Suara">
-          <img src="assets_host/btn_sound_light.png" alt="Suara">
+          <img decoding="async" src="assets_host/btn_sound_light.png" alt="Suara">
         </button>
         <button type="button" class="hs-asset-btn ks-help-pos" id="kuisHelpBtn" title="Panduan Kuis Saya" aria-label="Bantuan">
-          <img src="assets_host/btn_help_light.png" alt="Bantuan">
+          <img decoding="async" src="assets_host/btn_help_light.png" alt="Bantuan">
         </button>
         <div class="ks-profile-plaque" id="ksProfileBtn" title="Klik untuk ubah nama Host">
           <div class="ks-profile-name" id="ksProfileName">Prabu Quizmaster</div>
           <div class="ks-profile-role">Prab@sunda.id</div>
         </div>
 
-        <img src="assets_host/hero_kuis_saya.png" alt="Koleksi Pusaka - Kuis Saya" class="hs-asset-img ks-hero-banner-pos">
-        <img src="assets_host/scroll_desc_kuis.png" alt="Kelola paket kuis budaya tutur Sunda" class="hs-asset-img ks-desc-scroll-pos">
+        <img decoding="async" src="assets_host/hero_kuis_saya.png" alt="Koleksi Pusaka - Kuis Saya" class="hs-asset-img ks-hero-banner-pos">
+        <img decoding="async" src="assets_host/scroll_desc_kuis.png" alt="Kelola paket kuis budaya tutur Sunda" class="hs-asset-img ks-desc-scroll-pos">
 
         <button type="button" class="hs-asset-btn ks-impor-btn-pos" id="kuisImportBtn" title="Impor Paket Kuis (.json)" aria-label="Impor Kuis">
-          <img src="assets_host/btn_impor_kuis.png" alt="Impor Kuis">
+          <img decoding="async" src="assets_host/btn_impor_kuis.png" alt="Impor Kuis">
         </button>
         <input type="file" id="kuisImportFileInput" accept=".json,application/json" style="display:none;">
         <button type="button" class="hs-asset-btn ks-buat-btn-pos" id="kuisCreateNewBtn" title="Buat Paket Kuis Baru" aria-label="Buat Kuis Baru">
-          <img src="assets_host/btn_buat_kuis.png" alt="+ Buat Kuis Baru">
+          <img decoding="async" src="assets_host/btn_buat_kuis.png" alt="+ Buat Kuis Baru">
         </button>
 
         <div class="ks-stats-row" id="kuisStatsRow">
@@ -149,10 +157,10 @@
           </div>
           <div class="ks-view-switch" id="kuisViewSwitch">
             <button type="button" class="ks-view-btn active" data-view="grid" title="Tampilan Grid" aria-label="Tampilan Grid">
-              <img src="assets_host/btn_view_grid.png" alt="Grid">
+              <img decoding="async" src="assets_host/btn_view_grid.png" alt="Grid">
             </button>
             <button type="button" class="ks-view-btn" data-view="list" title="Tampilan Daftar" aria-label="Tampilan Daftar">
-              <img src="assets_host/btn_view_list.png" alt="List">
+              <img decoding="async" src="assets_host/btn_view_list.png" alt="List">
             </button>
           </div>
         </div>
@@ -226,10 +234,10 @@
 
     <!-- SCENE HOST 2: STUDIO KUIS EDITOR (100% ASSET PACK LAYOUT) -->
     <div class="scene host-suite-scene" id="sceneQuizStudio">
-      <img src="assets/backgrounds/bg_studio_kuis.png" alt="Studio Kuis Sunda Empire" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_studio_kuis.png" alt="Studio Kuis Sunda Empire" class="game-bg">
       <div class="hs-canvas">
         <button type="button" class="hs-asset-btn studio-back-pos" id="studioBackBtn" title="Kembali ke Kuis Saya" aria-label="Kembali ke Kuis Saya">
-          <img src="assets_host/btn_back_kuis_saya.png" alt="← Kembali ke Kuis Saya">
+          <img decoding="async" src="assets_host/btn_back_kuis_saya.png" alt="← Kembali ke Kuis Saya">
         </button>
         <div class="studio-plaque-info" id="studioMetaInfo">5 Soal</div>
         <div class="studio-title-slot" title="Klik untuk ubah nama / judul kuis">
@@ -237,7 +245,7 @@
           <button type="button" class="studio-title-edit-btn" id="studioTitleEditBtn" title="Ubah Nama Kuis" aria-label="Ubah Nama Kuis">✎</button>
         </div>
         <button type="button" class="hs-asset-btn studio-host-pos" id="studioHostBtn" title="Host Kuis Sekarang" aria-label="Host Kuis">
-          <img src="assets_host/btn_host_kuis.png" alt="▶ Host Kuis">
+          <img decoding="async" src="assets_host/btn_host_kuis.png" alt="▶ Host Kuis">
         </button>
 
         <aside class="studio-rack-wrap">
@@ -272,7 +280,7 @@
 
           <div class="studio-cover-slot">
             <div class="studio-cover-preview">
-              <img src="assets/covers/cover_umum.png" alt="Sampul Kuis" class="studio-cover-thumb" id="studioCoverThumb">
+              <img decoding="async" src="assets/covers/cover_umum.png" alt="Sampul Kuis" class="studio-cover-thumb" id="studioCoverThumb">
               <div class="studio-cover-meta">
                 <div class="studio-cover-kicker">SAMPUL KUIS (PRESET / UPLOAD)</div>
                 <div class="studio-cover-name" id="studioCoverName">Naskah &amp; Umum</div>
@@ -287,7 +295,7 @@
           <div class="studio-options-grid" id="studioOptionsGrid"></div>
 
           <button type="button" class="studio-note-toggle" id="studioNoteToggleBtn" title="Buka Catatan Budaya Pasundan">
-            <img src="assets_host/icon_pin_note.png" alt="Pin" class="studio-note-pin">
+            <img decoding="async" src="assets_host/icon_pin_note.png" alt="Pin" class="studio-note-pin">
             <span>PENJELASAN &amp; CATATAN BUDAYA PASUNDAN</span>
             <span style="margin-left:auto;font-size:10.5px;color:#73481c;">Klik untuk Edit</span>
           </button>
@@ -301,13 +309,13 @@
           </div>
         </section>
 
-        <img src="assets_host/studio_bird.png" alt="Burung Studio" class="hs-asset-img studio-bird-pos">
+        <img decoding="async" src="assets_host/studio_bird.png" alt="Burung Studio" class="hs-asset-img studio-bird-pos">
 
         <button type="button" class="hs-asset-btn studio-reset-btn-pos" id="studioResetQBtn" title="Kembalikan perubahan soal ini">
           <span>↺ BATAL / RESET</span>
         </button>
         <button type="button" class="hs-asset-btn studio-dup-btn-pos" id="studioDuplicateQBtn" title="Duplikat Soal" aria-label="Duplikat Soal">
-          <img src="assets_host/btn_duplikat_soal.png" alt="Duplikat Soal">
+          <img decoding="async" src="assets_host/btn_duplikat_soal.png" alt="Duplikat Soal">
         </button>
         <button type="button" class="hs-asset-btn studio-save-quiz-pos" id="studioSaveQuizBtn" title="Simpan perubahan soal ini">
           <span>✓ SIMPAN SOAL</span>
@@ -325,7 +333,7 @@
             <input type="file" id="presetCoverUploadInput" accept="image/*" style="display:none;">
           </div>
           <div id="presetCustomPreviewWrap" style="display:none;align-items:center;gap:10px;background:#fff8e6;border:2px solid #558f2b;border-radius:8px;padding:7px 10px;">
-            <img id="presetCustomPreviewImg" src="" alt="Sampul Custom" style="width:82px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:1.5px solid #4a2a0d;">
+            <img decoding="async" id="presetCustomPreviewImg" src="" alt="Sampul Custom" style="width:82px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:1.5px solid #4a2a0d;">
             <span style="font-size:12.5px;font-weight:700;color:#2e5914;">Sampul Custom Aktif</span>
           </div>
           <div class="preset-picker-grid" id="presetPickerGrid"></div>
@@ -335,14 +343,14 @@
 
     <!-- SCENE HOST 3: HOST GAME SETUP (100% ASSET PACK LAYOUT) -->
     <div class="scene host-suite-scene" id="sceneHostSetup">
-      <img src="assets/backgrounds/bg_host_setup.png" alt="Host Game Setup Sunda Empire" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_host_setup.png" alt="Host Game Setup Sunda Empire" class="game-bg">
       <div class="hs-canvas">
-        <img src="assets_host/sign_sunda.png" alt="Sunda Empire Arena Kuis Nusantara" class="hs-asset-img setup-sign-pos">
+        <img decoding="async" src="assets_host/sign_sunda.png" alt="Sunda Empire Arena Kuis Nusantara" class="hs-asset-img setup-sign-pos">
         <button type="button" class="hs-asset-btn setup-kuis-btn" id="setupGoKuisBtn" title="Kembali ke Kuis Saya" aria-label="Kuis Saya">
-          <img src="assets_host/btn_kuis_saya.png" alt="KUIS SAYA">
+          <img decoding="async" src="assets_host/btn_kuis_saya.png" alt="KUIS SAYA">
         </button>
         <button type="button" class="hs-asset-btn setup-set-btn" id="setupSettingsToggleBtn" title="Pengaturan Ruang" aria-label="Pengaturan">
-          <img src="assets_host/btn_pengaturan.png" alt="PENGATURAN">
+          <img decoding="async" src="assets_host/btn_pengaturan.png" alt="PENGATURAN">
         </button>
         <div class="hs-dropdown-menu setup-set-menu" id="setupSettingsMenu">
           <button type="button" class="hs-drop-item" id="setupResetRulesBtn">↺ Reset Aturan Default</button>
@@ -360,14 +368,14 @@
           <span class="hs-flow-step">3. Lobby Live</span>
         </div>
         <button type="button" class="hs-asset-btn setup-sound-pos host-sound-sync" id="setupSoundBtn" title="Suara Efek" aria-label="Suara">
-          <img src="assets_host/btn_sound_dark.png" alt="Suara">
+          <img decoding="async" src="assets_host/btn_sound_dark.png" alt="Suara">
         </button>
         <button type="button" class="hs-asset-btn setup-help-pos" id="setupHelpBtn" title="Panduan Host Game Setup" aria-label="Bantuan">
-          <img src="assets_host/btn_help_dark.png" alt="Bantuan">
+          <img decoding="async" src="assets_host/btn_help_dark.png" alt="Bantuan">
         </button>
 
         <section class="setup-banner-wrap">
-          <img src="assets/covers/cover_kuliner.png" alt="Sampul Kuis" class="setup-banner-thumb" id="setupQuizThumb">
+          <img decoding="async" src="assets/covers/cover_kuliner.png" alt="Sampul Kuis" class="setup-banner-thumb" id="setupQuizThumb">
           <div class="setup-banner-title" id="setupQuizTitle">BUDAYA &amp; SEJARAH TANAH SUNDA</div>
           <div class="setup-banner-sub" id="setupQuizMeta">◷ 5 SOAL   |   👤 HOST : PRABU QUIZMASTER</div>
           <button type="button" class="setup-edit-hitbox" id="setupEditQuizBtn" title="Ubah soal kuis ini di Studio" aria-label="Ubah Soal"></button>
@@ -468,10 +476,10 @@
 
     <!-- SCENE HOST: LOBBY HOST SCREEN -->
     <div class="scene" id="sceneHost">
-      <img src="assets/backgrounds/bg_host_screen.png" alt="Host Screen Sunda Empire" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_host_screen.png" alt="Host Screen Sunda Empire" class="game-bg">
 
       <header class="host-topbar">
-        <img src="assets/props/logo_sunda_empire.png" alt="Sunda Empire" class="host-top-logo">
+        <img decoding="async" fetchpriority="high" src="assets/props/logo_sunda_empire.png" alt="Sunda Empire" class="host-top-logo">
         <button type="button" class="host-pin-btn host-clickable" id="hostPinBtn" title="Klik untuk salin PIN Sesi">PIN: 482915</button>
 
         <div class="host-join-plaque">
@@ -599,7 +607,7 @@
             <button type="button" class="host-px-btn is-parchment" id="hostKickCloseXBtn" style="padding:4px 10px;font-size:12px;">Tutup</button>
           </div>
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 10px;background:#fff8e6;border:2px solid #8a5c2c;border-radius:10px;">
-            <img id="hostKickAvatar" src="assets/characters/char_male.png" alt="Avatar" style="width:36px;height:36px;object-fit:contain;image-rendering:pixelated;">
+            <img decoding="async" id="hostKickAvatar" src="assets/characters/char_male.png" alt="Avatar" style="width:36px;height:36px;object-fit:contain;image-rendering:pixelated;">
             <strong id="hostKickName" style="font-size:15px;color:#2f1a07;">Nama Pemain</strong>
           </div>
           <p style="margin:0;font-size:12.5px;line-height:1.4;color:#3b2009;">
@@ -689,7 +697,7 @@
 
     <!-- SCENE 2: ENTER NAME -->
     <div class="scene" id="scene2">
-      <img src="assets/backgrounds/bg_name_clean.png" alt="Enter Name" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_name_clean.png" alt="Enter Name" class="game-bg">
       <div class="sky-birds-layer" aria-hidden="true">
         <div class="sky-bird-track bird-1"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
         <div class="sky-bird-track bird-2"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
@@ -708,7 +716,7 @@
 
     <!-- SCENE 3: WAITING FOR HOST -->
     <div class="scene" id="scene3">
-      <img src="assets/backgrounds/bg_waiting_new.png" alt="Waiting for host" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_waiting_new.png" alt="Waiting for host" class="game-bg">
       <div class="sky-birds-layer" aria-hidden="true">
         <div class="sky-bird-track bird-1"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
         <div class="sky-bird-track bird-2"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
@@ -733,7 +741,7 @@
             </svg>
           </button>
         </div>
-        <img src="assets/characters/char_male.png" alt="Player Sprite" class="player-standing-sprite" id="playerStandingSprite">
+        <img decoding="async" src="assets/characters/char_male.png" alt="Player Sprite" class="player-standing-sprite" id="playerStandingSprite">
       </div>
 
       <button type="button" class="s2-avatar-btn" id="waitingAvatarBtn" title="Ganti Karakter / Nama"></button>
@@ -742,55 +750,55 @@
 
     <!-- SCENE 4: SAUNG & ENGKLEK LUAS (LAYAR DESA LUAS) -->
     <div class="scene scene-clickable" id="sceneWide" title="Klik untuk mendekat ke Saung">
-      <img src="assets/backgrounds/bg_game_saung_v3.png" alt="Arena Saung & Engklek Luas" class="game-bg" id="wideBgImg">
-      <img src="assets/backgrounds/wide_cloud_1.png" alt="Awan 1" class="wide-cloud wide-cloud-1">
-      <img src="assets/backgrounds/wide_cloud_2.png" alt="Awan 2" class="wide-cloud wide-cloud-2">
-      <img src="assets/backgrounds/wide_cloud_3.png" alt="Awan 3" class="wide-cloud wide-cloud-3">
-      <img src="assets/backgrounds/wide_cloud_4.png" alt="Awan 4" class="wide-cloud wide-cloud-4">
-      <img src="assets/backgrounds/wide_saung_tree_fg.png" alt="" class="game-bg wide-fg-overlay">
+      <img decoding="async" src="assets/backgrounds/bg_game_saung_v3.png" alt="Arena Saung & Engklek Luas" class="game-bg" id="wideBgImg">
+      <img decoding="async" src="assets/backgrounds/wide_cloud_1.png" alt="Awan 1" class="wide-cloud wide-cloud-1">
+      <img decoding="async" src="assets/backgrounds/wide_cloud_2.png" alt="Awan 2" class="wide-cloud wide-cloud-2">
+      <img decoding="async" src="assets/backgrounds/wide_cloud_3.png" alt="Awan 3" class="wide-cloud wide-cloud-3">
+      <img decoding="async" src="assets/backgrounds/wide_cloud_4.png" alt="Awan 4" class="wide-cloud wide-cloud-4">
+      <img decoding="async" src="assets/backgrounds/wide_saung_tree_fg.png" alt="" class="game-bg wide-fg-overlay">
     </div>
 
     <!-- SCENE 5: SAUNG HIDUP BERANIMASI (LIVING SAUNG SCENE) -->
     <div class="scene living-scene" id="sceneLivingSaung">
       <!-- 1. Layer Pemandangan Alam (Sungai, Semak, Bukit) -->
-      <img src="assets/backgrounds/bg_living_scene.png" alt="Pemandangan Alam Saung" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_living_scene.png" alt="Pemandangan Alam Saung" class="game-bg">
 
       <!-- 2. Efek Aliran & Kilau Air Sungai -->
       <div class="water-shimmer"></div>
 
       <!-- 3. Layer Pohon Besar & Rindang (Tertiup Angin) -->
       <div class="living-tree-wrap" id="treeWrap">
-        <img src="assets/props/tree_flipped.png" alt="Pohon Rindang" class="living-tree-img">
+        <img decoding="async" src="assets/props/tree_flipped.png" alt="Pohon Rindang" class="living-tree-img">
         <div class="tree-branch-hitbox" id="treeBranchHitbox" title="Klik dahan atas untuk memanjat & duduk santai!"></div>
       </div>
 
       <!-- 4. Layer Ayunan Ban Berayun (Pendulum Swing) -->
       <div class="living-swing-wrap" id="swingWrap" title="Klik untuk mengayun!">
-        <img src="assets/props/tire_swing.png" alt="Ayunan Ban" class="living-swing-img">
+        <img decoding="async" src="assets/props/tire_swing.png" alt="Ayunan Ban" class="living-swing-img">
       </div>
 
       <!-- 5. Layer Saung Bambu & Rumbai Jerami Bergerak -->
       <div class="living-saung-wrap" id="saungWrap" title="Saung Bambu">
-        <img src="assets/props/saung_clean.png" alt="Saung Bambu" class="living-saung-img">
-        <img src="assets/props/thatch_roof.png" alt="Rumbai Jerami Atap" class="living-thatch-img">
+        <img decoding="async" src="assets/props/saung_clean.png" alt="Saung Bambu" class="living-saung-img">
+        <img decoding="async" src="assets/props/thatch_roof.png" alt="Rumbai Jerami Atap" class="living-thatch-img">
       </div>
 
       <!-- 6. Partikel Daun Melayang / Berguguran -->
       <div class="leaves-container">
-        <img src="assets/props/leaf_1.png" alt="Daun 1" class="falling-leaf leaf-item-1">
-        <img src="assets/props/leaf_2.png" alt="Daun 2" class="falling-leaf leaf-item-2">
-        <img src="assets/props/leaf_3.png" alt="Daun 3" class="falling-leaf leaf-item-3">
-        <img src="assets/props/leaf_1.png" alt="Daun 4" class="falling-leaf leaf-item-4">
+        <img decoding="async" src="assets/props/leaf_1.png" alt="Daun 1" class="falling-leaf leaf-item-1">
+        <img decoding="async" src="assets/props/leaf_2.png" alt="Daun 2" class="falling-leaf leaf-item-2">
+        <img decoding="async" src="assets/props/leaf_3.png" alt="Daun 3" class="falling-leaf leaf-item-3">
+        <img decoding="async" src="assets/props/leaf_1.png" alt="Daun 4" class="falling-leaf leaf-item-4">
       </div>
 
       <!-- 7. Karakter Pemain yang Dipilih (Bisa Bergerak di Tanah) -->
       <div class="living-player-stage is-male" id="livingPlayerStage" title="Karakter Anda (A/D/W/S, Panah, Spasi Loncat, atau Klik Tanah)">
         <div class="living-emote-bubble" id="livingEmoteBubble" aria-hidden="true">
-          <img src="" alt="Emote" class="living-emote-img" id="livingEmoteImg">
+          <img decoding="async" src="" alt="Emote" class="living-emote-img" id="livingEmoteImg">
         </div>
         <div class="living-nametag" id="livingPlayerNametag">Player</div>
         <div class="living-player-body" id="livingPlayerBody">
-          <img src="assets/characters/char_male_neutral.png" alt="Player Sprite" class="living-player-sprite" id="livingPlayerSprite">
+          <img decoding="async" src="assets/characters/char_male_neutral.png" alt="Player Sprite" class="living-player-sprite" id="livingPlayerSprite">
           <div class="living-player-shadow"></div>
         </div>
       </div>
@@ -803,19 +811,26 @@
 
     <!-- SCENE 6: ARENA ENGKLEK TOP-DOWN -->
     <div class="scene" id="sceneTopDownEngklek">
-      <img src="assets/backgrounds/bg_engklek_topdown_v2.png" alt="Arena Engklek Top-Down" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_engklek_topdown_v2.png" alt="Arena Engklek Top-Down" class="game-bg">
 
       <!-- Layer Semak & Bunga Beranimasi Angin -->
-      <img src="assets/props/topdown_bush_saung.png" alt="Semak Hijau" class="topdown-bush topdown-bush-saung">
-      <img src="assets/props/topdown_flower_purple.png" alt="Bunga Ungu" class="topdown-bush topdown-flower-purple">
-      <img src="assets/props/topdown_flower_yellow.png" alt="Bunga Kuning" class="topdown-bush topdown-flower-yellow">
-      <img src="assets/props/topdown_flower_white.png" alt="Bunga Putih" class="topdown-bush topdown-flower-white">
+      <img decoding="async" src="assets/props/topdown_bush_saung.png" alt="Semak Hijau" class="topdown-bush topdown-bush-saung">
+      <img decoding="async" src="assets/props/topdown_flower_purple.png" alt="Bunga Ungu" class="topdown-bush topdown-flower-purple">
+      <img decoding="async" src="assets/props/topdown_flower_yellow.png" alt="Bunga Kuning" class="topdown-bush topdown-flower-yellow">
+      <img decoding="async" src="assets/props/topdown_flower_white.png" alt="Bunga Putih" class="topdown-bush topdown-flower-white">
 
       <!-- Layer Interaktif Papan Engklek (Petak 1-10, Gacuk, Sawah, & Partikel) -->
       <div class="engklek-board-layer" id="engklekBoardLayer" aria-label="Papan Engklek">
         <div class="engklek-tiles-wrap" id="engklekTilesWrap"></div>
         <div class="engklek-gacuk-stone" id="engklekGacukStone" aria-hidden="true"></div>
         <div class="engklek-bot-gacuk-layer" id="engklekBotGacukLayer" aria-hidden="true"></div>
+        <div id="engklekAmbientMotes" class="ambient-motes-layer" aria-hidden="true">
+          <span class="ambient-mote m-1"></span>
+          <span class="ambient-mote m-2"></span>
+          <span class="ambient-mote m-3"></span>
+          <span class="ambient-mote m-4"></span>
+          <span class="ambient-mote m-5"></span>
+        </div>
         <div class="engklek-burst-layer" id="engklekBurstLayer" aria-hidden="true"></div>
       </div>
 
@@ -949,7 +964,7 @@
 
       <div class="living-player-stage is-male topdown-player" id="topdownPlayerStage" title="Karakter Anda (W/A/S/D, Panah, Spasi Loncat, atau Klik Tanah)">
         <div class="living-emote-bubble" id="topdownEmoteBubble" aria-hidden="true">
-          <img src="" alt="Emote" class="living-emote-img" id="topdownEmoteImg">
+          <img decoding="async" src="" alt="Emote" class="living-emote-img" id="topdownEmoteImg">
         </div>
         <div class="engklek-crown-slot" aria-hidden="true">
           <svg viewBox="0 0 28 20" fill="none">
@@ -967,7 +982,7 @@
         </div>
         <div class="engklek-fire-aura" aria-hidden="true"></div>
         <div class="living-player-body" id="topdownPlayerBody">
-          <img src="assets/characters/char_male_neutral.png" alt="Player Sprite" class="living-player-sprite" id="topdownPlayerSprite">
+          <img decoding="async" src="assets/characters/char_male_neutral.png" alt="Player Sprite" class="living-player-sprite" id="topdownPlayerSprite">
           <div class="living-player-shadow"></div>
         </div>
       </div>
@@ -990,9 +1005,9 @@
             draggable="false"
           />
           <div class="clouds-layer absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-            <img src="assets/awan-1.png" alt="" class="cloud-item cloud-1 pixel-art" draggable="false" />
-            <img src="assets/awan-2.png" alt="" class="cloud-item cloud-2 pixel-art" draggable="false" />
-            <img src="assets/awan-3.png" alt="" class="cloud-item cloud-3 pixel-art" draggable="false" />
+            <img decoding="async" src="assets/awan-1.png" alt="" class="cloud-item cloud-1 pixel-art" draggable="false" />
+            <img decoding="async" src="assets/awan-2.png" alt="" class="cloud-item cloud-2 pixel-art" draggable="false" />
+            <img decoding="async" src="assets/awan-3.png" alt="" class="cloud-item cloud-3 pixel-art" draggable="false" />
           </div>
           <button
             id="obj-pohon-kelapa"
@@ -1077,9 +1092,9 @@
             draggable="false"
           />
           <div class="h2-clouds-layer absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-            <img src="assets/halaman2/awan.png" alt="" class="h2-cloud h2-cloud-1 pixel-art" draggable="false" />
-            <img src="assets/awan-1.png" alt="" class="h2-cloud h2-cloud-2 pixel-art" draggable="false" />
-            <img src="assets/halaman2/awan.png" alt="" class="h2-cloud h2-cloud-3 pixel-art" draggable="false" />
+            <img decoding="async" src="assets/halaman2/awan.png" alt="" class="h2-cloud h2-cloud-1 pixel-art" draggable="false" />
+            <img decoding="async" src="assets/awan-1.png" alt="" class="h2-cloud h2-cloud-2 pixel-art" draggable="false" />
+            <img decoding="async" src="assets/halaman2/awan.png" alt="" class="h2-cloud h2-cloud-3 pixel-art" draggable="false" />
           </div>
           <img
             src="assets/halaman2/lapangan-depan.png"
@@ -1094,12 +1109,12 @@
             draggable="false"
           />
           <div class="h2-palm-pixel h2-palm-pixel-1 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/pk-pixel-batang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/pk-pixel-daun.png" alt="" class="h2-palm-pixel-canopy pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/pk-pixel-batang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/pk-pixel-daun.png" alt="" class="h2-palm-pixel-canopy pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-palm-pixel h2-palm-pixel-2 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/pk-pixel-batang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/pk-pixel-daun.png" alt="" class="h2-palm-pixel-canopy h2-palm-pixel-canopy-2 pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/pk-pixel-batang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/pk-pixel-daun.png" alt="" class="h2-palm-pixel-canopy h2-palm-pixel-canopy-2 pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <img
             src="assets/halaman2/foreground-rumah-kiri.png"
@@ -1109,9 +1124,9 @@
             draggable="false"
           />
           <div class="h2-jemuran pixel-art absolute pointer-events-none" aria-label="Jemuran pakaian berkibar">
-            <img src="assets/halaman2/jemuran-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/jemuran-kain-biru.png" alt="" class="h2-kain-biru pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/jemuran-kain-merah.png" alt="" class="h2-kain-merah pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/jemuran-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/jemuran-kain-biru.png" alt="" class="h2-kain-biru pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/jemuran-kain-merah.png" alt="" class="h2-kain-merah pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <img
             src="assets/halaman2/rumput-batu.png"
@@ -1122,32 +1137,32 @@
           <div id="h2-dust-layer" class="h2-dust-layer absolute inset-0 pointer-events-none" aria-hidden="true"></div>
           <div id="h2-runners-layer" class="h2-runners-layer absolute inset-0 pointer-events-none" aria-hidden="true"></div>
           <div class="h2-flag h2-flag-1 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-flag h2-flag-2 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-flag h2-flag-3 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-flag h2-flag-4 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-flag h2-flag-5 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-flag h2-flag-6 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman2/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h2-palm-right pixel-art absolute pointer-events-none">
-            <img src="assets/pohon-kelapa-batang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/pohon-kelapa-daun.png" alt="" class="palm-canopy pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/pohon-kelapa-batang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/pohon-kelapa-daun.png" alt="" class="palm-canopy pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <img
             src="assets/halaman2/foreground-bunga-kuning.png"
@@ -1210,9 +1225,9 @@
             draggable="false"
           />
           <div class="h3-jemuran pixel-art absolute pointer-events-none" aria-label="Jemuran pakaian berkibar">
-            <img src="assets/halaman3/jemuran-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/jemuran-kain-biru.png" alt="" class="h3-kain-biru pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/jemuran-kain-merah.png" alt="" class="h3-kain-merah pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/jemuran-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/jemuran-kain-biru.png" alt="" class="h3-kain-biru pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/jemuran-kain-merah.png" alt="" class="h3-kain-merah pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div id="h3-dust-layer" class="h3-dust-layer absolute inset-0 pointer-events-none" aria-hidden="true"></div>
 
@@ -1232,7 +1247,15 @@
             <div id="galahBurstLayer" class="galah-burst-layer absolute inset-0 pointer-events-none"></div>
           </div>
 
+                    <div id="galahAmbientMotes" class="ambient-motes-layer" aria-hidden="true">
+            <span class="ambient-mote m-1"></span>
+            <span class="ambient-mote m-2"></span>
+            <span class="ambient-mote m-3"></span>
+            <span class="ambient-mote m-4"></span>
+            <span class="ambient-mote m-5"></span>
+          </div>
           <div id="galahEntitiesLayer" class="galah-entities-layer absolute inset-0 pointer-events-none"></div>
+          <div id="galahFloatLayer" class="galah-float-layer absolute inset-0 pointer-events-none"></div>
 
           <div class="engklek-hud-top galah-hud-top" id="galahHudTop">
             <div class="galah-hud-badges">
@@ -1274,35 +1297,35 @@
           </div>
 
           <div class="h3-flag h3-flag-1 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h3-flag h3-flag-2 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h3-flag h3-flag-3 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h3-flag h3-flag-4 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-b pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h3-flag h3-flag-5 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-c pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div class="h3-flag h3-flag-6 pixel-art absolute pointer-events-none">
-            <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
-            <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
+            <img decoding="async" src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
 
           <!-- Tombol & Panel 6 Slot Emoji + Balon Emote di Halaman 3 Galah Asin -->
           <div class="emoji-hud-wrap" id="galahEmojiHud"></div>
           <div class="galah-emote-anchor">
             <div class="living-emote-bubble" id="galahEmoteBubble">
-              <img src="" alt="Emote" class="living-emote-img" id="galahEmoteImg">
+              <img decoding="async" src="" alt="Emote" class="living-emote-img" id="galahEmoteImg">
             </div>
           </div>
         </div>
@@ -1317,7 +1340,7 @@
         <!-- Bingkai 1 -->
         <div class="char-col selected" id="colMale" data-char="Ksatria Sunda" data-img="assets/characters/char_male.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_male.png" alt="Ksatria Sunda" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_male.png" alt="Ksatria Sunda" class="char-sprite">
           </div>
           <span class="char-col-label">Ksatria Sunda</span>
         </div>
@@ -1325,7 +1348,7 @@
         <!-- Bingkai 2 -->
         <div class="char-col" id="colFemale" data-char="Mojang Priangan" data-img="assets/characters/char_female.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_female.png" alt="Mojang Priangan" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_female.png" alt="Mojang Priangan" class="char-sprite">
           </div>
           <span class="char-col-label">Mojang Priangan</span>
         </div>
@@ -1333,7 +1356,7 @@
         <!-- Bingkai 3 -->
         <div class="char-col" data-char="Nyi Galuh" data-img="assets/characters/char_nyi_galuh.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_nyi_galuh.png" alt="Nyi Galuh" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_nyi_galuh.png" alt="Nyi Galuh" class="char-sprite">
           </div>
           <span class="char-col-label">Nyi Galuh</span>
         </div>
@@ -1341,7 +1364,7 @@
         <!-- Bingkai 4 -->
         <div class="char-col" data-char="Kang Raka" data-img="assets/characters/char_kang_raka.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_kang_raka.png" alt="Kang Raka" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_kang_raka.png" alt="Kang Raka" class="char-sprite">
           </div>
           <span class="char-col-label">Kang Raka</span>
         </div>
@@ -1349,7 +1372,7 @@
         <!-- Bingkai 5 -->
         <div class="char-col" data-char="Neng Sekar" data-img="assets/characters/char_neng_sekar.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_neng_sekar.png" alt="Neng Sekar" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_neng_sekar.png" alt="Neng Sekar" class="char-sprite">
           </div>
           <span class="char-col-label">Neng Sekar</span>
         </div>
@@ -1357,7 +1380,7 @@
         <!-- Bingkai 6 -->
         <div class="char-col" data-char="Neng Mayang" data-img="assets/characters/char_neng_mayang.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_neng_mayang.png" alt="Neng Mayang" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_neng_mayang.png" alt="Neng Mayang" class="char-sprite">
           </div>
           <span class="char-col-label">Neng Mayang</span>
         </div>
@@ -1365,7 +1388,7 @@
         <!-- Bingkai 7 -->
         <div class="char-col" data-char="Kang Bagja" data-img="assets/characters/char_kang_bagja.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_kang_bagja.png" alt="Kang Bagja" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_kang_bagja.png" alt="Kang Bagja" class="char-sprite">
           </div>
           <span class="char-col-label">Kang Bagja</span>
         </div>
@@ -1373,7 +1396,7 @@
         <!-- Bingkai 8 -->
         <div class="char-col" data-char="Ki Purnama" data-img="assets/characters/char_ki_purnama.png" data-playable="true">
           <div class="char-sprite-wrap">
-            <img src="assets/characters/char_ki_purnama.png" alt="Ki Purnama" class="char-sprite">
+            <img decoding="async" src="assets/characters/char_ki_purnama.png" alt="Ki Purnama" class="char-sprite">
           </div>
           <span class="char-col-label">Ki Purnama</span>
         </div>
@@ -1442,7 +1465,7 @@
 
     <!-- SCENE PERTANYAAN KUIS (#sceneQuizQuestion) -->
     <div class="scene question-scene" id="sceneQuizQuestion">
-      <img src="assets/backgrounds/bg_question.jpg" alt="Latar Pertanyaan Kuis" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_question.jpg" alt="Latar Pertanyaan Kuis" class="game-bg">
       <div class="q-bubble-box">
         <div class="q-header-row">
           <span class="q-cat-pill" id="qCatPill">Basa Sunda</span>
@@ -1479,7 +1502,7 @@
 
     <!-- SCENE PODIUM (#scenePodium) -->
     <div class="scene podium-scene" id="scenePodium">
-      <img src="assets/backgrounds/bg_podium.png" alt="Podium Juara Engklek" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_podium.png" alt="Podium Juara Engklek" class="game-bg">
       <div class="pod-sun-pulse" aria-hidden="true"></div>
       <div class="sky-birds-layer" style="top:12%;height:26%;z-index:1;" aria-hidden="true">
         <div class="sky-bird-track bird-1"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
@@ -1489,9 +1512,9 @@
       </div>
 
       <div class="pod-ambient-layer" aria-hidden="true">
-        <img src="assets/props/leaf_1.png" alt="" class="falling-leaf leaf-item-1">
-        <img src="assets/props/leaf_2.png" alt="" class="falling-leaf leaf-item-2">
-        <img src="assets/props/leaf_3.png" alt="" class="falling-leaf leaf-item-3">
+        <img decoding="async" src="assets/props/leaf_1.png" alt="" class="falling-leaf leaf-item-1">
+        <img decoding="async" src="assets/props/leaf_2.png" alt="" class="falling-leaf leaf-item-2">
+        <img decoding="async" src="assets/props/leaf_3.png" alt="" class="falling-leaf leaf-item-3">
       </div>
       <div class="pod-confetti-layer" id="podConfettiLayer" aria-hidden="true"></div>
 
@@ -1514,9 +1537,9 @@
       <button type="button" class="pod-hitbox pod-sound-btn" id="podiumSoundBtn" title="Suara" aria-label="Suara"></button>
       <button type="button" class="pod-hitbox pod-exit-btn" id="podiumExitBtn" title="Keluar ke Halaman Join" aria-label="Keluar"></button>
 
-      <img src="assets/characters/char_male.png" alt="Juara 1" class="pod-avatar pod-avatar-1" id="podAvatar1">
-      <img src="assets/characters/char_female.png" alt="Juara 2" class="pod-avatar pod-avatar-2" id="podAvatar2">
-      <img src="assets/characters/char_nyi_galuh.png" alt="Juara 3" class="pod-avatar pod-avatar-3" id="podAvatar3">
+      <img decoding="async" src="assets/characters/char_male.png" alt="Juara 1" class="pod-avatar pod-avatar-1" id="podAvatar1">
+      <img decoding="async" src="assets/characters/char_female.png" alt="Juara 2" class="pod-avatar pod-avatar-2" id="podAvatar2">
+      <img decoding="async" src="assets/characters/char_nyi_galuh.png" alt="Juara 3" class="pod-avatar pod-avatar-3" id="podAvatar3">
 
       <div class="pod-name-plate pod-name-1" id="podName1">Player 1</div>
       <div class="pod-name-plate pod-name-2" id="podName2">Player 2</div>
@@ -1532,15 +1555,15 @@
 
     <!-- SCENE KLASEMEN & STATISTIK (#sceneStatsLeaderboard) -->
     <div class="scene stats-scene" id="sceneStatsLeaderboard">
-      <img src="assets/backgrounds/bg_stats.png" alt="Statistik &amp; Klasemen Pasundan" class="game-bg">
+      <img decoding="async" src="assets/backgrounds/bg_stats.png" alt="Statistik &amp; Klasemen Pasundan" class="game-bg">
       <div class="sky-birds-layer" style="top:9%;height:24%;z-index:1;opacity:0.75;" aria-hidden="true">
         <div class="sky-bird-track bird-1"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
         <div class="sky-bird-track bird-3"><span class="sky-bird-bob"><svg class="sky-bird-svg" viewBox="0 0 16 10" fill="#1c1612"><g class="wing-up"><rect x="7" y="5" width="2" height="2"/><rect x="5" y="3" width="2" height="2"/><rect x="3" y="1" width="2" height="2"/><rect x="1" y="1" width="2" height="1"/><rect x="9" y="3" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/><rect x="13" y="1" width="2" height="1"/></g><g class="wing-down"><rect x="7" y="4" width="2" height="2"/><rect x="4" y="5" width="3" height="1"/><rect x="1" y="6" width="3" height="2"/><rect x="9" y="5" width="3" height="1"/><rect x="12" y="6" width="3" height="2"/></g></svg></span></div>
       </div>
       <div class="pod-ambient-layer" style="z-index:2;opacity:0.8;" aria-hidden="true">
-        <img src="assets/props/leaf_1.png" alt="" class="falling-leaf leaf-item-1">
-        <img src="assets/props/leaf_2.png" alt="" class="falling-leaf leaf-item-2">
-        <img src="assets/props/leaf_3.png" alt="" class="falling-leaf leaf-item-4">
+        <img decoding="async" src="assets/props/leaf_1.png" alt="" class="falling-leaf leaf-item-1">
+        <img decoding="async" src="assets/props/leaf_2.png" alt="" class="falling-leaf leaf-item-2">
+        <img decoding="async" src="assets/props/leaf_3.png" alt="" class="falling-leaf leaf-item-4">
       </div>
       <div class="living-butterfly" style="left:88%;top:79%;--bf-dur:8.2s;--bf-delay:-2.1s;" aria-hidden="true">
         <svg viewBox="0 0 16 14"><rect x="7" y="4" width="2" height="7" fill="#2a1608"/><rect x="2" y="3" width="4" height="4" fill="#ff9f43"/><rect x="10" y="3" width="4" height="4" fill="#ff9f43"/><rect x="3" y="7" width="3" height="3" fill="#ffd166"/><rect x="10" y="7" width="3" height="3" fill="#ffd166"/></svg>

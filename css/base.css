@@ -60,6 +60,12 @@ body {
   height: 100%;
   transition: opacity 0.35s ease;
   display: none;
+  contain: layout style paint;
+}
+
+.scene:not(.active),
+.scene:not(.active) * {
+  animation-play-state: paused !important;
 }
 
 .scene.active {
@@ -185,5 +191,48 @@ body {
 .saung-btn:active,
 .podium-btn:active {
   transform: translateY(2px) scale(0.98);
+}
+
+/* Lightweight GPU-Only Ambient Fireflies / Sunlit Dust Motes */
+.ambient-motes-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 18;
+}
+
+.ambient-mote {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8cc 0%, #ffd84d 55%, rgba(255, 216, 77, 0) 100%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ambientMoteDrift var(--m-dur, 9s) ease-in-out infinite;
+  animation-delay: var(--m-delay, 0s);
+}
+
+.ambient-mote.m-1 { left: 14%; top: 72%; --m-dur: 9.5s; --m-delay: -1s; }
+.ambient-mote.m-2 { left: 32%; top: 38%; --m-dur: 11s;  --m-delay: -3.5s; }
+.ambient-mote.m-3 { left: 54%; top: 64%; --m-dur: 8.8s; --m-delay: -5.2s; }
+.ambient-mote.m-4 { left: 71%; top: 30%; --m-dur: 10.4s; --m-delay: -2.2s; }
+.ambient-mote.m-5 { left: 86%; top: 68%; --m-dur: 9.2s; --m-delay: -6.4s; }
+.ambient-mote.m-6 { left: 22%; top: 24%; --m-dur: 12s;  --m-delay: -4.1s; }
+
+@keyframes ambientMoteDrift {
+  0%, 100% {
+    opacity: 0.12;
+    transform: translate3d(0, 0, 0) scale(0.75);
+  }
+  30% {
+    opacity: 0.82;
+    transform: translate3d(18px, -22px, 0) scale(1.18);
+  }
+  65% {
+    opacity: 0.55;
+    transform: translate3d(-12px, -42px, 0) scale(0.92);
+  }
 }
 
