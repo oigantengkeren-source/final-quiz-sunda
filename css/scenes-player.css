@@ -3205,6 +3205,112 @@
   }
 }
 
+/* Engklek Big Animated Turn Banner (Top of Screen) */
+.engklek-turn-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 15px 5px 8px;
+  border-radius: 999px;
+  border: 3px solid #3c220a;
+  background: linear-gradient(180deg, #fff5d6 0%, #f3da9e 100%);
+  color: #2b1806;
+  box-shadow: 0 5px 0 #2b1806, 0 10px 24px rgba(0, 0, 0, 0.48);
+  pointer-events: none;
+  margin-bottom: 2px;
+  max-width: 100%;
+}
+
+.engklek-turn-banner.is-my-turn {
+  background: linear-gradient(180deg, #eaffde 0%, #9df08e 100%);
+  border-color: #166a38;
+  box-shadow: 0 5px 0 #144d28, 0 0 24px rgba(82, 214, 105, 0.85);
+  animation: engklekTurnGlow 1.05s ease-in-out infinite alternate;
+}
+
+.engklek-turn-banner.is-other-turn {
+  background: linear-gradient(180deg, #fff5d6 0%, #f0d797 100%);
+  border-color: #3c220a;
+}
+
+.engklek-turn-banner.is-pop {
+  animation: engklekTurnPop 0.42s cubic-bezier(0.18, 1.35, 0.32, 1);
+}
+
+.engklek-turn-banner.is-my-turn.is-pop {
+  animation: engklekTurnPop 0.42s cubic-bezier(0.18, 1.35, 0.32, 1), engklekTurnGlow 1.05s ease-in-out 0.42s infinite alternate;
+}
+
+.engklek-turn-avatar {
+  width: calc(4.8 * var(--vp-uh, 1cqh));
+  height: calc(4.8 * var(--vp-uh, 1cqh));
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2px solid rgba(60, 34, 10, 0.45);
+  border-radius: 50%;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.engklek-turn-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.08;
+  min-width: 0;
+}
+
+.engklek-turn-eyebrow {
+  font-size: calc(1.25 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #5c3a16;
+}
+
+.engklek-turn-banner.is-my-turn .engklek-turn-eyebrow {
+  color: #145a32;
+}
+
+.engklek-turn-name {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: calc(2.75 * var(--vp-uh, 1cqh));
+  font-weight: 900;
+  color: #2b1806;
+  white-space: nowrap;
+  max-width: 34vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.engklek-turn-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #3c220a;
+  color: #ffe8a8;
+  font-size: calc(1.45 * var(--vp-uh, 1cqh));
+  font-weight: 800;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+.engklek-turn-banner.is-my-turn .engklek-turn-badge {
+  background: #166a38;
+  color: #ffffff;
+}
+
+@keyframes engklekTurnPop {
+  0%   { opacity: 0; transform: translateY(-10px) scale(0.78); }
+  65%  { opacity: 1; transform: translateY(2px) scale(1.06); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes engklekTurnGlow {
+  0%   { transform: scale(1); box-shadow: 0 5px 0 #144d28, 0 0 18px rgba(82, 214, 105, 0.7); }
+  100% { transform: scale(1.03); box-shadow: 0 5px 0 #144d28, 0 0 30px rgba(255, 216, 77, 0.95); }
+}
+
 /* Panic Vignette (Low Quiz Time Alert) */
 .panic-vignette-overlay {
   position: absolute;

@@ -2282,56 +2282,14 @@
 
 .setup-mode-btn {
   position: absolute;
-  left: 40px;
-  width: 235px;
-  height: 102px;
-  padding: 6px 8px 6px 113px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: left;
+  left: 13.5%;
+  width: 75.0%;
+  height: 24.5%;
   background: transparent;
   border: 3px solid transparent;
   border-radius: 10px;
   cursor: pointer;
-  overflow: hidden;
   transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
-}
-
-.setup-mode-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  min-width: 0;
-  width: 100%;
-}
-
-.setup-mode-title {
-  font-family: 'Fredoka', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: 0.2px;
-  color: #b45314;
-  text-shadow: 0 1px 0 rgba(255, 250, 224, 0.8);
-  white-space: nowrap;
-}
-
-.setup-mode-sub {
-  display: inline-block;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  font-size: 8px;
-  font-weight: 800;
-  line-height: 1.15;
-  color: #fff6dc;
-  background: #4b310d;
-  padding: 2.5px 6px;
-  border-radius: 999px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .setup-mode-btn[data-mode="Engklek"]    { top: 29.3%; }
@@ -2537,4 +2495,277 @@
 .setup-music-preview:hover:not(:disabled) { filter: brightness(1.07); }
 .setup-music-preview.playing { background: #c55b26; border-color: #7c310c; }
 .setup-music-preview:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* =========================================================
+   HOST COUNTDOWN 3-2-1 & LIVE SPECTATOR ARENA VIEW
+   ========================================================= */
+.host-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 82;
+  background: radial-gradient(circle at 50% 45%, rgba(28, 18, 6, 0.78) 0%, rgba(10, 6, 2, 0.92) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.host-countdown-card {
+  width: min(500px, 88%);
+  background: linear-gradient(180deg, #fff6df 0%, #efd8a4 100%);
+  border: 4px solid #3c220a;
+  border-radius: 20px;
+  padding: 22px 26px;
+  text-align: center;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  color: #2b1806;
+  animation: hostSpecPop 0.32s cubic-bezier(0.18, 1.3, 0.32, 1);
+}
+
+.host-countdown-kicker {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #3c220a;
+  color: #ffe8a8;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  margin-bottom: 10px;
+}
+
+.host-countdown-num {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: calc(13 * var(--vp-uh, 1cqh));
+  font-weight: 900;
+  line-height: 1.05;
+  color: #b45314;
+  text-shadow: 0 4px 0 rgba(60, 34, 10, 0.25);
+  margin: 4px 0 8px;
+}
+
+.host-countdown-num.is-pulse {
+  animation: hostNumBounce 0.42s cubic-bezier(0.18, 1.35, 0.32, 1);
+}
+
+.host-countdown-sub {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #5c3c18;
+}
+
+@keyframes hostSpecPop {
+  0% { opacity: 0; transform: scale(0.84); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes hostNumBounce {
+  0% { opacity: 0.35; transform: scale(1.45); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.host-spectator-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  background: #0d120d;
+  display: flex;
+  flex-direction: column;
+}
+
+.host-spec-topbar {
+  height: 46px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #3c240d 0%, #261607 100%);
+  border-bottom: 3px solid #6b431c;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 4;
+}
+
+.host-spec-left,
+.host-spec-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.host-spec-live-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.host-spec-pin,
+.host-spec-mode,
+.host-spec-clock {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 245, 214, 0.14);
+  border: 1px solid rgba(255, 216, 77, 0.45);
+  color: #ffe8a8;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.host-spec-banner {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd84d 0%, #f39c12 100%);
+  color: #2b1806;
+  border: 2px solid #2b1806;
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.host-spec-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  background: #172415;
+}
+
+.host-spec-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.host-spec-tiles,
+.host-spec-entities {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.host-spec-tile {
+  position: absolute;
+  border-radius: 7px;
+  border: 2px dashed rgba(255, 245, 200, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 2px 5px;
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 0 #000;
+}
+
+.host-spec-tile.is-mystery {
+  border-color: #ffd84d;
+  background: rgba(255, 216, 77, 0.2);
+}
+
+.host-spec-unit {
+  position: absolute;
+  transform: translate(-50%, -84%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: left 0.16s linear, top 0.16s linear;
+}
+
+.host-spec-unit.is-active-turn .host-spec-unit-tag {
+  background: #166a38;
+  border-color: #ffd84d;
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.host-spec-unit.is-spectating {
+  opacity: 0.46;
+  filter: grayscale(0.45);
+}
+
+.host-spec-unit-tag {
+  background: rgba(18, 14, 8, 0.84);
+  border: 1.5px solid rgba(255, 224, 140, 0.7);
+  color: #fff7dd;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  margin-bottom: 2px;
+  text-shadow: 0 1px 0 #000;
+}
+
+.host-spec-unit-tag.is-team-a { border-color: #4aa3ff; background: rgba(16, 48, 76, 0.88); }
+.host-spec-unit-tag.is-team-b { border-color: #ff7675; background: rgba(74, 22, 22, 0.88); }
+
+.host-spec-unit-img {
+  height: calc(11.5 * var(--vp-uh, 1cqh));
+  width: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.48));
+}
+
+.host-spec-center-msg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: rgba(20, 14, 6, 0.86);
+  border: 3px solid #ffd84d;
+  color: #fff6d6;
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  z-index: 6;
+}
+
+.host-spec-mini-lb {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  min-width: 190px;
+  max-width: 240px;
+  background: rgba(18, 14, 8, 0.84);
+  border: 2px solid #d49a3a;
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #fff6d6;
+  font-size: 11px;
+  z-index: 5;
+}
+
+.host-spec-lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.host-spec-lb-row.is-turn {
+  color: #7ef98c;
+  font-weight: 800;
+}
 

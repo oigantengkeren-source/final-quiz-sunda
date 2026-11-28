@@ -382,18 +382,8 @@
         </section>
 
         <section class="setup-mode-card-wrap">
-          <button type="button" class="setup-mode-btn active" data-mode="Engklek" title="Pilih Mode Engklek (Laga Solo Cepat Klasik)" aria-label="Engklek">
-            <span class="setup-mode-copy">
-              <span class="setup-mode-title">ENGKLEK</span>
-              <span class="setup-mode-sub">Laga Solo Cepat Klasik</span>
-            </span>
-          </button>
-          <button type="button" class="setup-mode-btn" data-mode="Galah Asin" title="Pilih Mode Galah Asin (Kompetisi Tim dan Kerajaan)" aria-label="Galah Asin">
-            <span class="setup-mode-copy">
-              <span class="setup-mode-title">GALAH ASIN</span>
-              <span class="setup-mode-sub">Kompetisi Tim &amp; Kerajaan</span>
-            </span>
-          </button>
+          <button type="button" class="setup-mode-btn active" data-mode="Engklek" title="Pilih Mode Engklek (Laga Solo Cepat Klasik)" aria-label="Engklek"></button>
+          <button type="button" class="setup-mode-btn" data-mode="Galah Asin" title="Pilih Mode Galah Asin (Kompetisi Tim dan Kerajaan)" aria-label="Galah Asin"></button>
         </section>
 
         <section class="setup-rules-card-wrap">
@@ -540,6 +530,7 @@
           </div>
           <div class="host-board-right">
             <span class="host-min-note" id="hostMinNote">Min. 1 pemain • Aktifkan Mode Kick untuk keluarkan</span>
+            <button type="button" class="host-px-btn is-amber host-clickable" id="hostOpenSpectateBtn" style="display:none;padding:4px 10px;font-size:11px;">👁️ Tonton Arena</button>
             <button type="button" class="host-kick-mode-btn host-clickable" id="hostKickModeBtn" aria-pressed="false" title="Aktifkan mode keluarkan pemain">Kelola / Kick: OFF</button>
             <button type="button" class="host-connected-btn host-clickable" id="hostConnectedBtn" title="Pemain Terhubung">TERHUBUNG: 0</button>
           </div>
@@ -701,6 +692,40 @@
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
             <button type="button" class="host-px-btn is-green" id="hostLobbySettingsSaveBtn" style="padding:8px 16px;font-size:12.5px;">✓ Simpan &amp; Terapkan</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Countdown Host 3-2-1 Sebelum Masuk Layar Spectator Live -->
+      <div class="host-countdown-overlay" id="hostCountdownOverlay" style="display:none;" aria-live="polite">
+        <div class="host-countdown-card">
+          <div class="host-countdown-kicker" id="hostCountdownModeBadge">MEMULAI PERTANDINGAN</div>
+          <div class="host-countdown-num" id="hostCountdownNum">3</div>
+          <div class="host-countdown-sub" id="hostCountdownSub">Bersiap memantau arena secara langsung...</div>
+        </div>
+      </div>
+
+      <!-- Layar Live Spectator Host (Memantau Engklek / Galah Asin secara Real-Time) -->
+      <div class="host-spectator-overlay" id="hostSpectatorView" style="display:none;">
+        <div class="host-spec-topbar">
+          <div class="host-spec-left">
+            <span class="host-spec-live-badge">👁️ HOST SPECTATOR</span>
+            <span class="host-spec-pin" id="hostSpecPin">PIN: 482915</span>
+            <span class="host-spec-mode" id="hostSpecMode">ENGKLEK</span>
+            <span class="host-spec-clock" id="hostSpecClock">02:00</span>
+          </div>
+          <div class="host-spec-banner" id="hostSpecTurnBanner">Memantau Arena Permainan...</div>
+          <div class="host-spec-actions">
+            <button type="button" class="host-px-btn is-parchment" id="hostSpecBackLobbyBtn" style="padding:5px 11px;font-size:11.5px;">📋 Papan Skor &amp; Kontrol</button>
+            <button type="button" class="host-px-btn is-danger" id="hostSpecFinishBtn" style="padding:5px 11px;font-size:11.5px;">🏁 Akhiri &amp; Podium</button>
+          </div>
+        </div>
+
+        <div class="host-spec-stage" id="hostSpecStage">
+          <img decoding="async" src="assets/backgrounds/bg_engklek_topdown_v2.png" alt="Live Arena Spectator" class="host-spec-bg" id="hostSpecBg">
+          <div class="host-spec-tiles" id="hostSpecTilesLayer"></div>
+          <div class="host-spec-entities" id="hostSpecEntitiesLayer"></div>
+          <div class="host-spec-center-msg" id="hostSpecCenterMsg" style="display:none;"></div>
+          <div class="host-spec-mini-lb" id="hostSpecMiniLb"></div>
         </div>
       </div>
     </div>
@@ -918,8 +943,16 @@
         </div>
       </div>
 
-      <!-- HUD Atas: Timer Match, Fever Banner, Buff Strip, Status & Aksi -->
+      <!-- HUD Atas: Banner Giliran Besar, Timer Match, Fever Banner, Buff Strip, Status & Aksi -->
       <div class="engklek-hud-top" id="engklekHudTop">
+        <div class="engklek-turn-banner" id="engklekTurnBanner" style="display:none;" aria-live="polite">
+          <img decoding="async" src="assets/characters/char_male.png" alt="" class="engklek-turn-avatar" id="engklekTurnAvatar">
+          <div class="engklek-turn-copy">
+            <span class="engklek-turn-eyebrow" id="engklekTurnEyebrow">GILIRAN SEKARANG</span>
+            <span class="engklek-turn-name" id="engklekTurnName">KAMU!</span>
+          </div>
+          <span class="engklek-turn-badge" id="engklekTurnBadge">⚡ JAWAB SOAL</span>
+        </div>
         <div class="engklek-timer-row" id="engklekTimerRow">
           <div class="engklek-timer-pill" id="engklekTimerVal">2:00</div>
           <div class="engklek-fever-banner" id="engklekFeverBanner" style="display:none;">FEVER TIME! Poin x2 • Jeda 1/2</div>

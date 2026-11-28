@@ -1553,6 +1553,262 @@ let isAutoFinishingHostMatch = false;
 let hostKickModeEnabled = false;
 let latestHostRoomData = null;
 let hostAutoStartRacingSent = false;
+let hostCountdownTimers = [];
+let hostSpectatorOpen = false;
+
+const HOST_ENGKLEK_TILES = [
+  { x: 31.2, y: 40.5, w: 9.2, h: 18.4, cx: 35.80, cy: 52.5 },
+  { x: 40.4, y: 32.3, w: 8.5, h: 17.5, cx: 44.65, cy: 43.5 },
+  { x: 40.4, y: 49.8, w: 8.5, h: 17.5, cx: 44.65, cy: 61.0 },
+  { x: 48.9, y: 40.5, w: 8.2, h: 18.4, cx: 53.00, cy: 52.5 },
+  { x: 57.1, y: 32.3, w: 8.1, h: 17.5, cx: 61.15, cy: 43.5 },
+  { x: 57.1, y: 49.8, w: 8.1, h: 17.5, cx: 61.15, cy: 61.0 },
+  { x: 65.2, y: 40.5, w: 8.7, h: 18.4, cx: 69.55, cy: 52.5 },
+  { x: 73.9, y: 32.3, w: 8.6, h: 17.5, cx: 78.20, cy: 43.5 },
+  { x: 73.9, y: 49.8, w: 8.6, h: 17.5, cx: 78.20, cy: 61.0 },
+  { x: 82.5, y: 32.3, w: 8.5, h: 35.1, cx: 86.20, cy: 52.5 }
+];
+
+function clearHostCountdownTimers() {
+  hostCountdownTimers.forEach((id) => clearTimeout(id));
+  hostCountdownTimers = [];
+}
+
+function closeHostSpectatorView() {
+  hostSpectatorOpen = false;
+  clearHostCountdownTimers();
+  const cdEl = document.getElementById('hostCountdownOverlay');
+  const specEl = document.getElementById('hostSpectatorView');
+  if (cdEl) cdEl.style.display = 'none';
+  if (specEl) specEl.style.display = 'none';
+}
+
+function openHostSpectatorView() {
+  const cdEl = document.getElementById('hostCountdownOverlay');
+  const specEl = document.getElementById('hostSpectatorView');
+  if (cdEl) cdEl.style.display = 'none';
+  if (specEl) specEl.style.display = 'flex';
+  hostSpectatorOpen = true;
+  renderHostSpectatorView(latestHostRoomData || {
+    pin: hostSetupState.pin,
+    mode: hostSetupState.mode,
+    status: activeHostRoomStatus,
+    players: {}
+  });
+}
+
+function runHostStartCountdownAndSpectate(modeName) {
+  clearHostCountdownTimers();
+  const cdEl = document.getElementById('hostCountdownOverlay');
+  const badgeEl = document.getElementById('hostCountdownModeBadge');
+  const numEl = document.getElementById('hostCountdownNum');
+  const subEl = document.getElementById('hostCountdownSub');
+  if (!cdEl || !numEl) {
+    openHostSpectatorView();
+    return;
+  }
+  if (badgeEl) badgeEl.textContent = `MEMULAI ${String(modeName || 'PERMAINAN').toUpperCase()}`;
+  if (subEl) subEl.textContent = 'Bersiap memantau pemain di arena secara langsung...';
+  cdEl.style.display = 'flex';
+
+  const steps = ['3', '2', '1', 'MULAI!'];
+  steps.forEach((txt, idx) => {
+    const tid = setTimeout(() => {
+      if (!sceneHost || !sceneHost.classList.contains('active')) return;
+      numEl.textContent = txt;
+      numEl.classList.remove('is-pulse');
+      void numEl.offsetWidth;
+      numEl.classList.add('is-pulse');
+      initAudio();
+      if (typeof playCountdownBeep === 'function') playCountdownBeep(txt === 'MULAI!');
+      else playTone(txt === 'MULAI!' ? 784 : 523, 'triangle', 0.1, 0.13);
+    }, idx * 720);
+    hostCountdownTimers.push(tid);
+  });
+
+  const doneTid = setTimeout(() => {
+    if (!sceneHost || !sceneHost.classList.contains('active')) return;
+    openHostSpectatorView();
+  }, steps.length * 720 + 250);
+  hostCountdownTimers.push(doneTid);
+}
+
+function renderHostSpectatorView(room) {
+  if (!hostSpectatorOpen) return;
+  const specEl = document.getElementById('hostSpectatorView');
+  if (!specEl || specEl.style.display === 'none') return;
+
+  const pinEl = document.getElementById('hostSpecPin');
+  const modeEl = document.getElementById('hostSpecMode');
+  const clockEl = document.getElementById('hostSpecClock');
+  const bannerEl = document.getElementById('hostSpecTurnBanner');
+  const bgEl = document.getElementById('hostSpecBg');
+  const tilesEl = document.getElementById('hostSpecTilesLayer');
+  const entitiesEl = document.getElementById('hostSpecEntitiesLayer');
+  const centerMsgEl = document.getElementById('hostSpecCenterMsg');
+  const miniLbEl = document.getElementById('hostSpecMiniLb');
+
+  const modeStr = String((room && room.mode) || hostSetupState.mode || 'Engklek');
+  const isGalah = modeStr.toLowerCase().includes('galah');
+  if (pinEl) pinEl.textContent = `PIN: ${(room && room.pin) || hostSetupState.pin}`;
+  if (modeEl) modeEl.textContent = isGalah ? 'GALAH ASIN' : 'ENGKLEK';
+
+  if (clockEl) {
+    if (hostMatchEndAt > 0) {
+      const remSecs = Math.max(0, Math.ceil((hostMatchEndAt - Date.now()) / 1000));
+      clockEl.textContent = `${String(Math.floor(remSecs / 60)).padStart(2, '0')}:${String(remSecs % 60).padStart(2, '0')}`;
+    } else {
+      clockEl.textContent = 'LIVE';
+    }
+  }
+
+  const playersMap = (room && room.players && typeof room.players === 'object') ? room.players : {};
+  const list = Object.values(playersMap).filter(Boolean);
+  const sorted = list.slice().sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+
+  if (isGalah) {
+    const targetBg = 'assets/halaman3/lapangan-atas.png';
+    if (bgEl && bgEl.getAttribute('src') !== targetBg) bgEl.src = targetBg;
+    if (tilesEl) tilesEl.innerHTML = '';
+
+    const gs = (room && room.galahState) || {};
+    const sess = Number(gs.sessionNum) || 1;
+    const totSess = Number(gs.totalSessions) || 4;
+    const roundNum = Math.ceil(sess / 2);
+    const totRounds = Math.ceil(totSess / 2);
+    const sA = Number(gs.teamAScore) || 0;
+    const sB = Number(gs.teamBScore) || 0;
+    const attTeam = gs.teamAAttacking !== false ? 'TIM A' : 'TIM B';
+
+    if (bannerEl) {
+      bannerEl.textContent = gs.matchStarted
+        ? `Ronde ${roundNum}/${totRounds} (Sesi ${sess}/${totSess}) • Penyerang: ${attTeam} • TIM A ${sA} vs ${sB} TIM B`
+        : `Persiapan Galah Asin • Menunggu pemain menyelesaikan intro...`;
+    }
+
+    if (centerMsgEl) {
+      if (!gs.matchStarted && list.length > 0) {
+        const readyCnt = list.filter((p) => Boolean(p.galahIntroReady)).length;
+        centerMsgEl.style.display = 'block';
+        centerMsgEl.textContent = `MENUNGGU PEMAIN LAIN (${readyCnt}/${list.length} SIAP DI ARENA)`;
+      } else {
+        centerMsgEl.style.display = 'none';
+      }
+    }
+
+    if (entitiesEl) {
+      const teamAIds = Array.isArray(gs.teamAIds) ? gs.teamAIds : [];
+      entitiesEl.innerHTML = '';
+      list.forEach((p, idx) => {
+        const isTeamA = teamAIds.length > 0 ? teamAIds.includes(p.id) : (p.team !== 'B');
+        const px = typeof p.galahX === 'number' ? p.galahX : (isTeamA ? 21 : 48.34);
+        const py = typeof p.galahY === 'number' ? p.galahY : (32 + (idx % 4) * 12);
+        const unit = document.createElement('div');
+        unit.className = 'host-spec-unit' + ((p.galahStatus === 'caught' || p.galahStatus === 'finished') ? ' is-spectating' : '');
+        unit.style.left = px.toFixed(2) + '%';
+        unit.style.top = py.toFixed(2) + '%';
+        unit.style.zIndex = String(10 + Math.round(py));
+
+        const tag = document.createElement('span');
+        tag.className = 'host-spec-unit-tag ' + (isTeamA ? 'is-team-a' : 'is-team-b');
+        const stTag = p.galahStatus === 'finished' ? ' [FINISH]' : (p.galahStatus === 'caught' ? ' [SPECTATE]' : '');
+        tag.textContent = `${p.name || 'Pemain'} (${isTeamA ? 'A' : 'B'})${stTag}`;
+
+        const img = document.createElement('img');
+        img.className = 'host-spec-unit-img';
+        img.src = p.avatar || 'assets/characters/char_male.png';
+        img.alt = p.name || 'Pemain';
+
+        unit.appendChild(tag);
+        unit.appendChild(img);
+        entitiesEl.appendChild(unit);
+      });
+    }
+  } else {
+    const targetBg = 'assets/backgrounds/bg_engklek_topdown_v2.png';
+    if (bgEl && bgEl.getAttribute('src') !== targetBg) bgEl.src = targetBg;
+
+    const gs = (room && room.gameState) || {};
+    const order = Array.isArray(gs.turnOrder) ? gs.turnOrder : [];
+    const activeTurnPid = (gs.phase === 'racing' && order.length > 0)
+      ? order[(Number(gs.turnIndex) || 0) % order.length]
+      : null;
+    const activePlayer = activeTurnPid ? playersMap[activeTurnPid] : null;
+
+    if (bannerEl) {
+      bannerEl.textContent = gs.phase === 'gacuk'
+        ? 'FASE LEMPAR GACUK BERSAMA!'
+        : (activePlayer ? `⚡ GILIRAN SEKARANG: ${activePlayer.name || 'Pemain'}` : 'Menunggu giliran...');
+    }
+    if (centerMsgEl) {
+      centerMsgEl.style.display = 'none';
+    }
+
+    if (tilesEl) {
+      const mystery = Array.isArray(gs.mysteryTiles) ? gs.mysteryTiles : [];
+      const sawahMap = gs.sawahOwner || {};
+      tilesEl.innerHTML = '';
+      HOST_ENGKLEK_TILES.forEach((t, idx) => {
+        const div = document.createElement('div');
+        div.className = 'host-spec-tile' + (mystery.includes(idx) ? ' is-mystery' : '');
+        div.style.left = t.x + '%';
+        div.style.top = t.y + '%';
+        div.style.width = t.w + '%';
+        div.style.height = t.h + '%';
+        const ownerId = sawahMap[idx];
+        const ownerName = ownerId && playersMap[ownerId] ? ` • ${playersMap[ownerId].name}` : '';
+        if (ownerId) {
+          div.style.background = 'rgba(46, 204, 113, 0.34)';
+          div.style.borderColor = '#52d669';
+        }
+        div.textContent = `${idx + 1}${mystery.includes(idx) ? ' ?' : ''}${ownerName}`;
+        tilesEl.appendChild(div);
+      });
+    }
+
+    if (entitiesEl) {
+      entitiesEl.innerHTML = '';
+      const slotOffsets = [
+        { dx: 0, dy: 0 }, { dx: -2.2, dy: -2.4 }, { dx: 2.2, dy: 2.0 }, { dx: -2.2, dy: 2.0 },
+        { dx: 2.2, dy: -2.4 }, { dx: 0, dy: -3.0 }, { dx: 0, dy: 2.6 }, { dx: -2.8, dy: 0 }
+      ];
+      list.forEach((p, idx) => {
+        const tileIdx = Math.max(0, Math.min(HOST_ENGKLEK_TILES.length - 1, Number(p.index) || 0));
+        const tile = HOST_ENGKLEK_TILES[tileIdx];
+        const off = slotOffsets[idx % slotOffsets.length];
+        const isTurn = activeTurnPid && p.id === activeTurnPid;
+        const unit = document.createElement('div');
+        unit.className = 'host-spec-unit' + (isTurn ? ' is-active-turn' : '');
+        unit.style.left = (tile.cx + off.dx).toFixed(2) + '%';
+        unit.style.top = (tile.cy + off.dy).toFixed(2) + '%';
+        unit.style.zIndex = String(10 + tileIdx + (isTurn ? 20 : 0));
+
+        const tag = document.createElement('span');
+        tag.className = 'host-spec-unit-tag';
+        tag.textContent = `${isTurn ? '▶ ' : ''}${p.name || 'Pemain'} (${Number(p.score) || 0})`;
+
+        const img = document.createElement('img');
+        img.className = 'host-spec-unit-img';
+        img.src = p.avatar || 'assets/characters/char_male.png';
+        img.alt = p.name || 'Pemain';
+
+        unit.appendChild(tag);
+        unit.appendChild(img);
+        entitiesEl.appendChild(unit);
+      });
+    }
+  }
+
+  if (miniLbEl) {
+    const activeId = (!isGalah && room && room.gameState && room.gameState.turnOrder)
+      ? room.gameState.turnOrder[(Number(room.gameState.turnIndex) || 0) % Math.max(1, room.gameState.turnOrder.length)]
+      : null;
+    miniLbEl.innerHTML = sorted.slice(0, 6).map((p, i) => {
+      const isTurn = !isGalah && activeId && p.id === activeId;
+      return `<div class="host-spec-lb-row${isTurn ? ' is-turn' : ''}"><span>#${i + 1} ${isTurn ? '▶ ' : ''}${String(p.name || 'Pemain').replace(/[<>&]/g, '')}</span><strong>${Number(p.score) || 0}</strong></div>`;
+    }).join('') || '<div class="host-spec-lb-row"><span>Menunggu skor...</span></div>';
+  }
+}
 
 function stopHostHeartbeat() {
   if (hostHeartbeatTimer) {
@@ -1584,6 +1840,9 @@ function syncHostMatchClockUI() {
     const mm = String(Math.floor(secs / 60)).padStart(2, '0');
     const ss = String(secs % 60).padStart(2, '0');
     waitLabelEl.innerHTML = `SEDANG BERMAIN<br>SISA • ${mm}:${ss}`;
+    if (hostSpectatorOpen) {
+      renderHostSpectatorView(latestHostRoomData);
+    }
 
     // Pastikan jika ada pemain yang telat melempar Gacuk (>16 detik), Host memulai fase racing bersama-sama
     if (!hostAutoStartRacingSent && latestHostRoomData && latestHostRoomData.gameState && latestHostRoomData.gameState.phase === 'gacuk') {
@@ -1642,6 +1901,10 @@ function syncHostLiveControls() {
     minNoteEl.textContent = hostKickModeEnabled
       ? 'MODE KICK AKTIF • Klik tombol "Kick" merah pada kartu pemain'
       : (isStarted ? 'Skor pemain diperbarui otomatis' : 'Min. 1 pemain • Pemain bebas masuk sebelum MULAI');
+  }
+  const openSpecBtn = document.getElementById('hostOpenSpectateBtn');
+  if (openSpecBtn) {
+    openSpecBtn.style.display = isStarted ? 'inline-flex' : 'none';
   }
   syncHostMatchClockUI();
 }
@@ -1740,6 +2003,7 @@ async function publishHostRoomToFirebase(preserveExistingRoom = false) {
   if (!window.firebaseClient) return false;
   stopHostHeartbeat();
   if (!preserveExistingRoom) {
+    closeHostSpectatorView();
     activeHostRoomStatus = 'waiting';
     hostMatchStartedAt = 0;
     hostMatchEndAt = 0;
@@ -1824,6 +2088,7 @@ async function publishHostRoomToFirebase(preserveExistingRoom = false) {
         }
         syncHostLiveControls();
         renderHostLobbyPlayers(room.players || {});
+        if (hostSpectatorOpen) renderHostSpectatorView(room);
       },
       (err) => {
         if (err && err.isPermissionDenied) {
@@ -1915,6 +2180,7 @@ if (sceneHost) {
   });
 
   const endActiveHostRoom = async (statusName = 'ended') => {
+    closeHostSpectatorView();
     stopHostHeartbeat();
     if (window.firebaseClient && typeof window.firebaseClient.clearActiveSession === 'function') {
       window.firebaseClient.clearActiveSession();
@@ -2303,6 +2569,7 @@ if (sceneHost) {
   });
 
   const finishHostMatchToPodium = async () => {
+    closeHostSpectatorView();
     const quiz = getQuizById(hostSetupState.quizId);
     await endActiveHostRoom('finished');
     const standings = activeHostLobbyPlayers
@@ -2328,6 +2595,25 @@ if (sceneHost) {
     }
   };
   window.__finishHostMatchToPodium = finishHostMatchToPodium;
+
+  const hostOpenSpectateBtn = document.getElementById('hostOpenSpectateBtn');
+  const hostSpecBackLobbyBtn = document.getElementById('hostSpecBackLobbyBtn');
+  const hostSpecFinishBtn = document.getElementById('hostSpecFinishBtn');
+  if (hostOpenSpectateBtn) {
+    hostOpenSpectateBtn.addEventListener('click', () => openHostSpectatorView());
+  }
+  if (hostSpecBackLobbyBtn) {
+    hostSpecBackLobbyBtn.addEventListener('click', () => closeHostSpectatorView());
+  }
+  if (hostSpecFinishBtn) {
+    hostSpecFinishBtn.addEventListener('click', () => {
+      if (hostMatchEndAt > 0 && Date.now() < hostMatchEndAt) {
+        openHostExitConfirm('finish');
+      } else {
+        finishHostMatchToPodium();
+      }
+    });
+  }
 
   document.getElementById('hostResetBtn').addEventListener('click', async () => {
     renderHostLobbyPlayers({});
@@ -2464,6 +2750,7 @@ if (sceneHost) {
         hostMatchTimer = setInterval(syncHostMatchClockUI, 1000);
         playSuccessChime();
         showToast(`Permainan "${quiz.title}" (${hostSetupState.mode}) dimulai serentak untuk ${activeHostLobbyPlayers.length} pemain!`, 'success');
+        runHostStartCountdownAndSpectate(hostSetupState.mode);
       } catch (err) {
         activeHostRoomStatus = 'waiting';
         hostMatchEndAt = 0;

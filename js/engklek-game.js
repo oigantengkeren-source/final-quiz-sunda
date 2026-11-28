@@ -127,6 +127,11 @@
   const puDoubleCountEl = document.getElementById('engklekPuDoubleCount');
   const puShieldCountEl = document.getElementById('engklekPuShieldCount');
   const puSabotageCountEl = document.getElementById('engklekPuSabotageCount');
+  const turnBannerEl = document.getElementById('engklekTurnBanner');
+  const turnAvatarEl = document.getElementById('engklekTurnAvatar');
+  const turnEyebrowEl = document.getElementById('engklekTurnEyebrow');
+  const turnNameEl = document.getElementById('engklekTurnName');
+  const turnBadgeEl = document.getElementById('engklekTurnBadge');
 
   // Lobby & Guide & Power-Up Pop-up DOM
   const lobbyTopBarEl = document.getElementById('engklekLobbyTopBar');
@@ -185,6 +190,7 @@
   let turnIndex = 0;
   let currentTurnSeq = 0;
   let lastHandledTurnSeq = 0;
+  let lastTurnBannerKey = '';
   let lastRemoteEventId = 0;
   let turnStartedAtWall = 0;
   let raceStartedStarted = false;
@@ -976,6 +982,74 @@
     updatePowerUpBar();
     updateStatusStrip();
     updateHudStats();
+    updateTurnBanner();
+  }
+
+  function updateTurnBanner() {
+    if (!turnBannerEl) return;
+    if (!isActive || phase === 'idle' || phase === 'lobby' || phase === 'over') {
+      turnBannerEl.style.display = 'none';
+      lastTurnBannerKey = '';
+      return;
+    }
+
+    if (phase === 'gacuk' || phase === 'throwing') {
+      turnBannerEl.style.display = 'inline-flex';
+      turnBannerEl.classList.remove('is-my-turn', 'is-other-turn');
+      turnBannerEl.classList.add('is-my-turn');
+      if (turnAvatarEl && player && player.spriteSet) {
+        turnAvatarEl.src = player.spriteSet.down || player.spriteSet.neutral;
+      }
+      if (turnEyebrowEl) turnEyebrowEl.textContent = 'PERSIAPAN ARENA';
+      if (turnNameEl) turnNameEl.textContent = 'LEMPAR GACUK!';
+      if (turnBadgeEl) turnBadgeEl.textContent = '🎯 PETAK 2–10';
+      const k = 'gacuk';
+      if (lastTurnBannerKey !== k) {
+        lastTurnBannerKey = k;
+        turnBannerEl.classList.remove('is-pop');
+        void turnBannerEl.offsetWidth;
+        turnBannerEl.classList.add('is-pop');
+      }
+      return;
+    }
+
+    if (!activeTurnRacer) {
+      turnBannerEl.style.display = 'none';
+      return;
+    }
+
+    const isMine = !activeTurnRacer.isRemote;
+    turnBannerEl.style.display = 'inline-flex';
+    turnBannerEl.classList.toggle('is-my-turn', isMine);
+    turnBannerEl.classList.toggle('is-other-turn', !isMine);
+
+    if (turnAvatarEl) {
+      const avSrc = (activeTurnRacer.spriteSet && (activeTurnRacer.spriteSet.down || activeTurnRacer.spriteSet.neutral))
+        || activeTurnRacer.avatar
+        || 'assets/characters/char_male.png';
+      if (turnAvatarEl.getAttribute('src') !== avSrc) {
+        turnAvatarEl.src = avSrc;
+      }
+    }
+    if (turnEyebrowEl) {
+      turnEyebrowEl.textContent = isMine ? 'WAKTUNYA BERAKSI!' : 'GILIRAN PEMAIN';
+    }
+    if (turnNameEl) {
+      turnNameEl.textContent = isMine ? `GILIRAN KAMU! (${activeTurnRacer.name})` : `GILIRAN: ${activeTurnRacer.name}`;
+    }
+    if (turnBadgeEl) {
+      turnBadgeEl.textContent = activeTurnRacer.state === 'claim'
+        ? '🏡 PILIH SAWAH'
+        : (isMine ? '⚡ JAWAB SOAL' : '⏳ MENUNGGU');
+    }
+
+    const key = `${activeTurnRacer.id}:${activeTurnRacer.state}:${currentTurnSeq}`;
+    if (lastTurnBannerKey !== key) {
+      lastTurnBannerKey = key;
+      turnBannerEl.classList.remove('is-pop');
+      void turnBannerEl.offsetWidth;
+      turnBannerEl.classList.add('is-pop');
+    }
   }
 
   function updateHudStats() {
@@ -2033,6 +2107,8 @@
     phase = 'idle';
     feverActive = false;
     activeTurnRacer = null;
+    lastTurnBannerKey = '';
+    if (turnBannerEl) turnBannerEl.style.display = 'none';
     if (feverGlowEl) feverGlowEl.classList.remove('active');
     if (feverBannerEl) feverBannerEl.style.display = 'none';
     if (typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
