@@ -155,6 +155,8 @@
   let lastHudUiAt = 0;
   let lastAfterimageAt = 0;
   let coordinatorSentSession = 0;
+  let coordinatorSentStart = false;
+  let introWaitingEnteredAt = 0;
   let sessionGraceIgnoreSpectateUntil = 0;
   let matchCutsceneShown = false;
   let cutsceneTimers = [];
@@ -292,6 +294,7 @@
       finished
     }, extraFields || {});
     if (isMultiplayer && playerUnit) {
+      payload.galahIntroReady = true;
       payload.galahX = Number(playerUnit.x.toFixed(2));
       payload.galahY = Number(playerUnit.y.toFixed(2));
       payload.galahFacingRight = Boolean(playerUnit.facingRight);
@@ -373,11 +376,15 @@
     }
 
     if (timerPillEl) {
-      const remMs = phase === 'quiz' && quizPausedAt > 0
-        ? Math.max(0, sessionEndAt - quizPausedAt)
-        : Math.max(0, sessionEndAt - now);
-      const secs = Math.max(0, Math.ceil(remMs / 1000));
-      timerPillEl.textContent = `Sesi: ${secs}s`;
+      if (phase === 'waiting_intro') {
+        timerPillEl.textContent = 'Menunggu...';
+      } else {
+        const remMs = phase === 'quiz' && quizPausedAt > 0
+          ? Math.max(0, sessionEndAt - quizPausedAt)
+          : Math.max(0, sessionEndAt - now);
+        const secs = Math.max(0, Math.ceil(remMs / 1000));
+        timerPillEl.textContent = `Sesi: ${secs}s`;
+      }
       timerPillEl.style.display = 'inline-flex';
     }
 
@@ -554,6 +561,67 @@
     guardLineEls.forEach((el) => {
       const k = el.dataset.guardLine;
       el.classList.toggle('is-danger', dangerIdx.has(k));
+    });
+  }
+
+  function renderWaitingIntroOverlay(room) {
+    if (!cutsceneOverlayEl) return;
+    const playersMap = (room && room.players) || {};
+    const gs = (room && room.galahState) || {};
+    const allList = Object.values(playersMap).filter(Boolean);
+    const readyList = allList.filter((p) => p.id === myPid || Boolean(p.galahIntroReady));
+    const pendingNames = allList
+      .filter((p) => p.id !== myPid && !p.galahIntroReady)
+      .map((p) => p.name || 'Pemain');
+
+    const teamAIds = Array.isArray(gs.teamAIds) ? gs.teamAIds : [];
+    const teamBIds = Array.isArray(gs.teamBIds) ? gs.teamBIds : [];
+    const teamAReady = teamAIds.filter((pid) => pid === myPid || (playersMap[pid] && playersMap[pid].galahIntroReady)).length;
+    const teamBReady = teamBIds.filter((pid) => pid === myPid || (playersMap[pid] && playersMap[pid].galahIntroReady)).length;
+
+    if (cutsceneBadgeEl) cutsceneBadgeEl.textContent = 'PERSIAPAN GALAH ASIN • MULTIPLAYER';
+    if (cutsceneTitleEl) cutsceneTitleEl.textContent = `MENUNGGU PEMAIN LAIN (${readyList.length}/${Math.max(1, allList.length)})`;
+    if (cutsceneReasonEl) {
+      cutsceneReasonEl.textContent = pendingNames.length > 0
+        ? `Sedang menyelesaikan intro: ${pendingNames.slice(0, 4).join(', ')}${pendingNames.length > 4 ? '...' : ''}`
+        : 'Semua pemain sudah siap! Memulai pertandingan bersama...';
+    }
+    if (cutsceneLabelAEl) cutsceneLabelAEl.textContent = `TIM A (${teamAIds.length})`;
+    if (cutsceneScoreAEl) cutsceneScoreAEl.textContent = `${teamAReady}/${Math.max(1, teamAIds.length)}`;
+    if (cutsceneLabelBEl) cutsceneLabelBEl.textContent = `TIM B (${teamBIds.length})`;
+    if (cutsceneScoreBEl) cutsceneScoreBEl.textContent = `${teamBReady}/${Math.max(1, teamBIds.length)}`;
+    if (cutsceneNextEl) {
+      cutsceneNextEl.textContent = 'Permainan baru dimulai serentak setelah semua pemain selesai atau klik Lewati Intro!';
+    }
+    if (cutsceneCountdownEl) cutsceneCountdownEl.textContent = '⏳';
+    if (cutsceneCardEl) {
+      cutsceneCardEl.classList.remove('is-win', 'is-lose', 'is-draw');
+      cutsceneCardEl.classList.add('is-draw');
+    }
+    cutsceneOverlayEl.style.display = 'flex';
+  }
+
+  function tryStartSyncedGalahMatch(room) {
+    if (!active || !isMultiplayer || phase !== 'waiting_intro' || !room || !room.galahState) return;
+    if (!window.firebaseClient || !window.activePlayerRoomPin) return;
+    const gs = room.galahState;
+    if (gs.matchStarted || coordinatorSentStart) return;
+
+    const allPlayers = Object.values(room.players || {}).filter(Boolean);
+    const allReady = allPlayers.length > 0 && allPlayers.every((p) => p.id === myPid || Boolean(p.galahIntroReady));
+    if (!allReady) return;
+
+    const primaryLeader = (Array.isArray(gs.teamAIds) && gs.teamAIds[0]) || myPid;
+    const backupLeader = (Array.isArray(gs.teamBIds) && gs.teamBIds[0]) || primaryLeader;
+    const allowBackup = Date.now() - introWaitingEnteredAt > 1800;
+    if (myPid !== primaryLeader && !(allowBackup && myPid === backupLeader)) return;
+
+    coordinatorSentStart = true;
+    window.firebaseClient.patchGalahState(window.activePlayerRoomPin, {
+      matchStarted: true,
+      sessionEndAt: Date.now() + 2600 + getSessionDurationMs()
+    }).catch(() => {
+      coordinatorSentStart = false;
     });
   }
 
@@ -2057,6 +2125,39 @@
       }
     });
 
+    // Sinkronisasi tunggu semua pemain menyelesaikan/skip intro sebelum mulai bermain
+    if (phase === 'waiting_intro') {
+      if (gs.matchStarted) {
+        hideGalahCutscene();
+        showGalahCutscene({
+          badge: 'SEMUA PEMAIN SIAP!',
+          title: `TIM ${myTeam} • SIAP BERAKSI!`,
+          reason: role === 'penyerang'
+            ? 'Tugasmu: MENYERANG — Terobos ke Zona Balik lalu kembali ke Start!'
+            : 'Tugasmu: MENJAGA — Jaga garis & tangkap lawan dengan Spasi!',
+          tone: 'gold',
+          scoreALabel: `TIM A${myTeam === 'A' ? ' (KAMU)' : ''}`,
+          scoreA: teamAScore,
+          scoreBLabel: `TIM B${myTeam === 'B' ? ' (KAMU)' : ''}`,
+          scoreB: teamBScore,
+          nextText: 'Permainan dimulai serentak untuk semua pemain!',
+          durationMs: 2500,
+          isFinal: false,
+          onDone: () => {
+            phase = 'playing';
+            graceUntil = Date.now() + SPAWN_GRACE_MS;
+            nextSurvivalTickAt = Date.now() + SURVIVAL_TICK_MS;
+            setupSessionEntities();
+          }
+        });
+      } else {
+        renderWaitingIntroOverlay(room);
+        tryStartSyncedGalahMatch(room);
+      }
+      updateHudUI(Date.now());
+      return;
+    }
+
     // Cutscene akhir pertandingan saat semua ronde selesai bersama
     if (gs.matchFinished && !matchCutsceneShown) {
       matchCutsceneShown = true;
@@ -2356,13 +2457,26 @@
     ghostUntil = 0;
     skillGrantCursor = 0;
     coordinatorSentSession = 0;
+    coordinatorSentStart = false;
+    introWaitingEnteredAt = Date.now();
     usedQuestionIds = [];
     matchStartAt = Date.now();
     lastFrameTs = null;
     keyInput.up = keyInput.down = keyInput.left = keyInput.right = false;
     mobileInput.up = mobileInput.down = mobileInput.left = mobileInput.right = false;
+    clickTarget = null;
+    defenderPath = [];
 
     setupSessionEntities();
+    if (isMultiplayer) {
+      const gs = (window.activeRoomData && window.activeRoomData.galahState) || {};
+      syncPlayerProgressToRoom(false, { galahIntroReady: true });
+      if (!gs.matchStarted) {
+        phase = 'waiting_intro';
+        renderWaitingIntroOverlay(window.activeRoomData);
+        tryStartSyncedGalahMatch(window.activeRoomData);
+      }
+    }
     if (typeof hintText !== 'undefined' && hintText) {
       const rounds = Math.ceil(totalSessions / 2);
       hintText.innerHTML = isMultiplayer
@@ -2390,6 +2504,8 @@
     keyInput.up = keyInput.down = keyInput.left = keyInput.right = false;
     mobileInput.up = mobileInput.down = mobileInput.left = mobileInput.right = false;
     clickTarget = null;
+    defenderPath = [];
+    coordinatorSentStart = false;
     clearEntities();
     if (emoteAnchorEl) {
       emoteAnchorEl.style.left = '';

@@ -2282,14 +2282,56 @@
 
 .setup-mode-btn {
   position: absolute;
-  left: 13.5%;
-  width: 75.0%;
-  height: 24.5%;
+  left: 40px;
+  width: 235px;
+  height: 102px;
+  padding: 6px 8px 6px 113px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
   background: transparent;
   border: 3px solid transparent;
   border-radius: 10px;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.setup-mode-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+}
+
+.setup-mode-title {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.2px;
+  color: #b45314;
+  text-shadow: 0 1px 0 rgba(255, 250, 224, 0.8);
+  white-space: nowrap;
+}
+
+.setup-mode-sub {
+  display: inline-block;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff6dc;
+  background: #4b310d;
+  padding: 2.5px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .setup-mode-btn[data-mode="Engklek"]    { top: 29.3%; }

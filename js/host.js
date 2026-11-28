@@ -2418,6 +2418,7 @@ if (sceneHost) {
             correctCount: 0,
             answeredCount: 0,
             team: assignedTeam,
+            galahIntroReady: false,
             galahStatus: 'active',
             galahLeg: 'goingOut',
             finished: false
@@ -2433,6 +2434,7 @@ if (sceneHost) {
           lastHeartbeatAt: hostMatchStartedAt,
           players: resetPlayersPatch,
           galahState: isGalahMode ? {
+            matchStarted: false,
             sessionNum: 1,
             totalSessions: galahTotalSessions,
             teamAIds,
