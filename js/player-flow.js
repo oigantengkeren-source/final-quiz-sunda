@@ -933,7 +933,7 @@ charConfirmBtn.addEventListener('click', async () => {
     return;
   }
 
-  if (window.activePlayerRoomPin && typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
+  if (window.activePlayerRoomPin && !isGalahAsinRoom(window.activeRoomData) && typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
     charSelectOverlay.classList.remove('active', 'is-collapsing');
     if (charRevealBackdrop) {
       charRevealBackdrop.classList.remove('active');
@@ -955,6 +955,25 @@ charConfirmBtn.addEventListener('click', async () => {
 
 let waitingRoomStarted = false;
 let playerHadJoinedInRoom = false;
+
+function isGalahAsinRoom(room) {
+  const raw = String((room && room.mode) || (typeof hostSetupState !== 'undefined' && hostSetupState.mode) || 'Engklek').toLowerCase();
+  return raw.includes('galah');
+}
+
+function launchGalahAsinDirectly() {
+  if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
+  document.querySelectorAll('.scene.active').forEach((sc) => sc.classList.remove('active'));
+  resetGalahAsinScenes();
+  if (sceneGalahAsin) sceneGalahAsin.classList.add('active');
+  if (typeof renderEmojiHuds === 'function') renderEmojiHuds();
+  if (window.GalahAsinScene1 && typeof window.GalahAsinScene1.enter === 'function') {
+    window.GalahAsinScene1.enter();
+  }
+  if (hintText) {
+    hintText.innerHTML = '<strong>Galah Asin:</strong> Intro sawah senja &rarr; lapangan 4v4 &rarr; arena Galah Asin.';
+  }
+}
 
 const waitingCrowdLayer = document.getElementById('waitingCrowdLayer');
 const WAITING_CROWD_SLOTS = [
@@ -1065,7 +1084,31 @@ function startWaitingRoomLiveSync() {
         return;
       }
 
-      if ((room.status === 'waiting' || room.status === 'started') && window.engklekGame && typeof window.engklekGame.onRoomUpdate === 'function') {
+      const roomIsGalah = isGalahAsinRoom(room);
+
+      if (room.status === 'waiting') {
+        const inEngklekScene = Boolean(typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active'));
+        if (roomIsGalah && inEngklekScene) {
+          if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
+          sceneTopDownEngklek.classList.remove('active');
+          if (scene3) scene3.classList.add('active');
+          if (waitingBadge) {
+            waitingBadge.innerHTML = `PIN ${window.activePlayerRoomPin} &bull; ${playerList.length} Pemain &bull; Waiting for host<span class="dot-pulse">...</span>`;
+          }
+          renderWaitingRoomCrowd(room.players || {}, myPid);
+        } else if (!roomIsGalah && scene3 && scene3.classList.contains('active') && !isSceneTransitioning) {
+          scene3.classList.remove('active');
+          if (typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
+            sceneTopDownEngklek.classList.add('active');
+            if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
+            if (window.engklekGame && typeof window.engklekGame.enterLobby === 'function') {
+              window.engklekGame.enterLobby();
+            }
+          }
+        }
+      }
+
+      if ((room.status === 'waiting' || room.status === 'started') && !roomIsGalah && window.engklekGame && typeof window.engklekGame.onRoomUpdate === 'function') {
         window.engklekGame.onRoomUpdate(room);
       }
 
@@ -1101,11 +1144,38 @@ function startWaitingRoomLiveSync() {
       }
 
       if (room.status === 'started' && !waitingRoomStarted) {
-        const modeRaw = String(room.mode || 'Engklek').toLowerCase();
-        const targetMode = modeRaw.includes('galah') ? 'galah' : 'engklek';
+        const targetMode = roomIsGalah ? 'galah' : 'engklek';
         const inEngklekScene = Boolean(typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active'));
 
-        if (inEngklekScene && targetMode === 'engklek') {
+        if (targetMode === 'galah') {
+          if (scene3 && scene3.classList.contains('active') && !isSceneTransitioning) {
+            waitingRoomStarted = true;
+            transitionWaitingToTargetWithLeaves('galah');
+          } else if (!scene3 || !scene3.classList.contains('active')) {
+            waitingRoomStarted = true;
+            initAudio();
+            playFanfare();
+            launchGalahAsinDirectly();
+          } else {
+            const waitScene3 = () => {
+              if (waitingRoomStarted) return;
+              if (isSceneTransitioning) {
+                setTimeout(waitScene3, 120);
+                return;
+              }
+              waitingRoomStarted = true;
+              if (scene3 && scene3.classList.contains('active')) {
+                transitionWaitingToTargetWithLeaves('galah');
+              } else {
+                launchGalahAsinDirectly();
+              }
+            };
+            waitScene3();
+          }
+          return;
+        }
+
+        if (inEngklekScene) {
           waitingRoomStarted = true;
           initAudio();
           playFanfare();
@@ -1154,10 +1224,20 @@ window.addEventListener('load', async () => {
     if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
     startWaitingRoomLiveSync();
 
-    const modeRaw = String(room.mode || 'Engklek').toLowerCase();
-    if (room.status === 'started' && modeRaw.includes('galah')) {
-      waitingRoomStarted = true;
-      transitionWaitingToTargetWithLeaves('galah');
+    if (isGalahAsinRoom(room)) {
+      if (room.status === 'started') {
+        waitingRoomStarted = true;
+        launchGalahAsinDirectly();
+      } else {
+        if (scene3) scene3.classList.add('active');
+        const waitingBadge = scene3 ? scene3.querySelector('.waiting-badge') : null;
+        const playerList = room.players ? Object.values(room.players).filter(Boolean) : [];
+        if (waitingBadge) {
+          waitingBadge.innerHTML = `PIN ${room.pin} &bull; ${playerList.length} Pemain &bull; Waiting for host<span class="dot-pulse">...</span>`;
+        }
+        renderWaitingRoomCrowd(room.players || {}, myPid);
+      }
+      showToast(`Kembali terhubung ke room Galah Asin PIN ${room.pin}!`, 'success');
       return;
     }
 

@@ -2310,7 +2310,10 @@ if (sceneHost) {
         isAutoFinishingHostMatch = false;
         hostAutoStartRacingSent = false;
         hostMatchStartedAt = Date.now();
-        const matchDurationMs = (Number(hostSetupState.gameMinutes) || 2) * 60000;
+        const isGalahMode = String(hostSetupState.mode || '').toLowerCase().includes('galah');
+        const matchDurationMs = isGalahMode
+          ? ((Number(hostSetupState.galahSessionTime) || 60) * 2 + 45) * 1000
+          : (Number(hostSetupState.gameMinutes) || 2) * 60000;
         const startBufferMs = 9000;
         hostMatchEndAt = hostMatchStartedAt + matchDurationMs + startBufferMs;
 
