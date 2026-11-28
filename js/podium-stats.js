@@ -54,6 +54,7 @@ function buildSimulatedMatchResults() {
 
 function returnToJoinFromResults() {
   if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
+  if (window.galahGame && typeof window.galahGame.exit === 'function') window.galahGame.exit();
   if (window.firebaseClient) {
     window.firebaseClient.stopListening();
     if (typeof window.firebaseClient.clearActiveSession === 'function') {

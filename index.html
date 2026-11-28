@@ -396,6 +396,19 @@
               </div>
             </div>
 
+            <div class="hs-rule-section" id="setupGalahSessionSection" style="display:none;">
+              <div class="hs-rule-head">
+                <span>DURASI PER SESI (GALAH ASIN)</span>
+                <span class="hs-rule-val" id="setupGalahSessionReadout">60DTK</span>
+              </div>
+              <div class="setup-pill-row" id="setupGalahSessionPills">
+                <button type="button" class="setup-opt-pill" data-session="45">45DTK</button>
+                <button type="button" class="setup-opt-pill active" data-session="60">60DTK</button>
+                <button type="button" class="setup-opt-pill" data-session="90">90DTK</button>
+                <button type="button" class="setup-opt-pill" data-session="120">120DTK</button>
+              </div>
+            </div>
+
             <div class="hs-divider"></div>
 
             <div class="hs-rule-section">
@@ -614,6 +627,16 @@
               <button type="button" class="setup-opt-pill" data-time="15">15s</button>
               <button type="button" class="setup-opt-pill" data-time="20">20s</button>
               <button type="button" class="setup-opt-pill" data-time="25">25s</button>
+            </div>
+          </div>
+
+          <div class="host-ls-group" id="hlsGalahSessionGroup" style="display:none;">
+            <label class="host-ls-label">Durasi Per Sesi (Galah Asin)</label>
+            <div class="host-ls-pills" id="hlsGalahSessionPills">
+              <button type="button" class="setup-opt-pill" data-session="45">45s</button>
+              <button type="button" class="setup-opt-pill" data-session="60">60s</button>
+              <button type="button" class="setup-opt-pill" data-session="90">90s</button>
+              <button type="button" class="setup-opt-pill" data-session="120">120s</button>
             </div>
           </div>
 
@@ -942,6 +965,7 @@
     <!-- SCENE GALAH ASIN (INTRO SAWAH SENJA -> LAPANGAN 4v4 -> ARENA TOP-DOWN) -->
     <div class="scene galah-asin-scene" id="sceneGalahAsin">
       <div class="ga-stage-inner" id="scene-stage">
+        <button type="button" class="galah-skip-intro-btn" id="galahSkipIntroBtn" title="Langsung menuju Arena Galah Asin">Lewati Intro ▸</button>
         <!-- HALAMAN 1: JALAN SAWAH SENJA -->
         <div id="scene-1" class="scene-layer" aria-hidden="true">
           <img
@@ -1176,6 +1200,43 @@
             <img src="assets/halaman3/jemuran-kain-merah.png" alt="" class="h3-kain-merah pixel-art absolute inset-0 w-full h-full" draggable="false" />
           </div>
           <div id="h3-dust-layer" class="h3-dust-layer absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+
+          <!-- Layer Mekanik Arena Galah Asin (Zona, Garis Jaga, Partikel, Karakter 4v4, & HUD) -->
+          <div id="galahCourtOverlay" class="galah-court-overlay absolute inset-0 pointer-events-none" aria-hidden="true">
+            <div class="galah-zone-box is-start" id="galahZoneStart">
+              <span class="galah-zone-label">ZONA START</span>
+            </div>
+            <div class="galah-zone-box is-balik" id="galahZoneBalik">
+              <span class="galah-zone-label">ZONA BALIK</span>
+            </div>
+            <div class="galah-guard-line is-vert" data-guard-line="0" style="left:29.90%;"></div>
+            <div class="galah-guard-line is-vert" data-guard-line="1" style="left:48.34%;"></div>
+            <div class="galah-guard-line is-vert" data-guard-line="2" style="left:66.75%;"></div>
+            <div class="galah-guard-line is-vert is-back" data-guard-line="3" style="left:85.16%;"></div>
+            <div class="galah-guard-line is-sodor" data-guard-line="sodor" style="top:53.50%;"></div>
+            <div id="galahBurstLayer" class="galah-burst-layer absolute inset-0 pointer-events-none"></div>
+          </div>
+
+          <div id="galahEntitiesLayer" class="galah-entities-layer absolute inset-0 pointer-events-none"></div>
+
+          <div class="engklek-hud-top galah-hud-top" id="galahHudTop">
+            <div class="galah-hud-badges">
+              <span class="galah-role-pill is-attacker" id="galahRolePill">PENYERANG</span>
+              <span class="galah-team-pill is-attack is-active-team" id="galahAttackScorePill">⚔️ Penyerang: 0</span>
+              <span class="galah-team-pill is-defend" id="galahDefendScorePill">🛡️ Bertahan: 0</span>
+              <span class="galah-my-pill" id="galahMyScorePill">⭐ Poin: 0</span>
+              <div class="engklek-hud-stats" id="galahHudStats">Sesi: 1/2 &bull; Aktif: 4/4</div>
+              <span class="galah-timer-pill" id="galahTimerPill">Sesi: 60s</span>
+              <span class="galah-spectate-pill" id="galahSpectateBadge" style="display:none;">👁️ SPECTATE</span>
+            </div>
+            <div class="engklek-hud-msg" id="galahHudMsg">Terobos garis penjaga menuju Zona Balik kanan, lalu kembali ke Start!</div>
+            <div class="engklek-hud-actions" id="galahHudActions">
+              <button type="button" class="engklek-hud-btn is-gold" id="galahActionBtn">Kecoh! (Spasi)</button>
+              <button type="button" class="engklek-hud-btn is-skill" id="galahSkillBtn" style="display:none;">✨ Skill (E)</button>
+              <button type="button" class="engklek-hud-btn is-green" id="galahFinishBtn" style="display:none;">Podium 🏆</button>
+            </div>
+          </div>
+
           <div class="h3-flag h3-flag-1 pixel-art absolute pointer-events-none">
             <img src="assets/halaman3/bendera-tiang.png" alt="" class="pixel-art absolute inset-0 w-full h-full" draggable="false" />
             <img src="assets/halaman3/bendera-kain.png" alt="" class="h2-flag-cloth h2-flag-cloth-a pixel-art absolute inset-0 w-full h-full" draggable="false" />
@@ -1506,6 +1567,7 @@
       <button type="button" class="mg-dir mg-down" data-dir="down" aria-label="Bawah">▼</button>
     </div>
     <div class="mg-actions">
+      <button type="button" class="mg-jump-btn mg-skill-btn" id="mgSkillBtn" style="display:none;" aria-label="Aktifkan Skill">SKILL</button>
       <button type="button" class="mg-jump-btn" id="mgJumpBtn" aria-label="Lompat atau Ayun">LOMPAT</button>
     </div>
   </div>
@@ -1530,9 +1592,10 @@
   <script src="js/podium-stats.js"></script>
   <script src="js/engklek-game.js"></script>
 
-  <!-- Modul JS Mode Galah Asin (3 Adegan) -->
+  <!-- Modul JS Mode Galah Asin (3 Adegan + Mekanik Arena) -->
   <script defer src="js/galah-scene3.js"></script>
   <script defer src="js/galah-scene2.js"></script>
   <script defer src="js/galah-scene1.js"></script>
+  <script defer src="js/galah-game.js"></script>
 </body>
 </html>

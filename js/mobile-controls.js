@@ -2,8 +2,21 @@
 const mobileGamepadEl = document.getElementById('mobileGamepad');
 const mgDpadEl = document.getElementById('mgDpad');
 const mgJumpBtnEl = document.getElementById('mgJumpBtn');
+const mgSkillBtnEl = document.getElementById('mgSkillBtn');
 const mgDirButtons = mgDpadEl ? Array.from(mgDpadEl.querySelectorAll('.mg-dir')) : [];
 let activeDpadPointerId = null;
+
+const sceneGalahEl = document.getElementById('sceneGalahAsin');
+const galahScene3LayerEl = document.getElementById('scene-3');
+
+function isInGalahArena() {
+  return Boolean(
+    sceneGalahEl &&
+    sceneGalahEl.classList.contains('active') &&
+    galahScene3LayerEl &&
+    galahScene3LayerEl.classList.contains('is-active')
+  );
+}
 
 function clearMobileGamepadDirections() {
   livingKeys.left = false;
@@ -16,6 +29,9 @@ function clearMobileGamepadDirections() {
     topDownKeys.up = false;
     topDownKeys.down = false;
   }
+  if (window.galahGame && typeof window.galahGame.setInputDirs === 'function') {
+    window.galahGame.setInputDirs({});
+  }
   mgDirButtons.forEach((btn) => btn.classList.remove('is-pressed'));
 }
 
@@ -23,7 +39,8 @@ function syncMobileGamepadVisibility() {
   if (!mobileGamepadEl) return;
   const inSaung = Boolean(sceneLivingSaung && sceneLivingSaung.classList.contains('active'));
   const inEngklek = Boolean(sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active'));
-  const shouldShow = inSaung || inEngklek;
+  const inGalah = isInGalahArena();
+  const shouldShow = inSaung || inEngklek || inGalah;
   mobileGamepadEl.classList.toggle('is-visible', shouldShow);
   document.body.classList.toggle('has-mobile-gamepad', shouldShow);
   if (!shouldShow) {
@@ -31,7 +48,15 @@ function syncMobileGamepadVisibility() {
     clearMobileGamepadDirections();
   }
   if (mgJumpBtnEl) {
-    mgJumpBtnEl.textContent = (inSaung && isOnSwing) ? 'AYUN!' : 'LOMPAT';
+    if (inGalah && window.galahGame && typeof window.galahGame.getActionLabel === 'function') {
+      mgJumpBtnEl.textContent = window.galahGame.getActionLabel();
+    } else {
+      mgJumpBtnEl.textContent = (inSaung && isOnSwing) ? 'AYUN!' : 'LOMPAT';
+    }
+  }
+  if (mgSkillBtnEl) {
+    const hasSkill = Boolean(inGalah && window.galahGame && typeof window.galahGame.hasSkillReady === 'function' && window.galahGame.hasSkillReady());
+    mgSkillBtnEl.style.display = hasSkill ? 'inline-flex' : 'none';
   }
 }
 
@@ -46,6 +71,9 @@ const sceneClassObserver = new MutationObserver(() => syncMobileViewportMode());
 document.querySelectorAll('.scene').forEach((sc) => {
   sceneClassObserver.observe(sc, { attributes: true, attributeFilter: ['class'] });
 });
+if (galahScene3LayerEl) {
+  sceneClassObserver.observe(galahScene3LayerEl, { attributes: true, attributeFilter: ['class'] });
+}
 
 window.addEventListener('resize', () => {
   updateStableViewportHeight(false);
@@ -62,8 +90,23 @@ syncMobileViewportMode();
 function applyMobileGamepadDirections(dirs) {
   const inSaung = Boolean(sceneLivingSaung && sceneLivingSaung.classList.contains('active'));
   const inEngklek = Boolean(sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active'));
-  if (!inSaung && !inEngklek) {
+  const inGalah = isInGalahArena();
+  if (!inSaung && !inEngklek && !inGalah) {
     clearMobileGamepadDirections();
+    return;
+  }
+
+  mgDirButtons.forEach((btn) => {
+    btn.classList.toggle('is-pressed', Boolean(dirs[btn.dataset.dir]));
+  });
+
+  if (inGalah) {
+    if (window.galahGame && typeof window.galahGame.setInputDirs === 'function') {
+      window.galahGame.setInputDirs(dirs);
+    }
+    if (dirs.up || dirs.down || dirs.left || dirs.right) {
+      initAudio();
+    }
     return;
   }
 
@@ -72,10 +115,6 @@ function applyMobileGamepadDirections(dirs) {
   targetKeys.down = Boolean(dirs.down);
   targetKeys.left = Boolean(dirs.left);
   targetKeys.right = Boolean(dirs.right);
-
-  mgDirButtons.forEach((btn) => {
-    btn.classList.toggle('is-pressed', Boolean(dirs[btn.dataset.dir]));
-  });
 
   if (dirs.up || dirs.down || dirs.left || dirs.right) {
     initAudio();
@@ -165,9 +204,27 @@ if (mgJumpBtnEl) {
         initAudio();
         triggerPlayerJump('topdown', topdownPlayerStage);
       }
+    } else if (isInGalahArena()) {
+      if (window.galahGame && typeof window.galahGame.triggerAction === 'function') {
+        initAudio();
+        window.galahGame.triggerAction();
+      }
     }
   };
   mgJumpBtnEl.addEventListener('pointerdown', triggerMobileJumpAction);
+}
+
+if (mgSkillBtnEl) {
+  mgSkillBtnEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mgSkillBtnEl.classList.add('is-pressed');
+    setTimeout(() => mgSkillBtnEl.classList.remove('is-pressed'), 140);
+    if (isInGalahArena() && window.galahGame && typeof window.galahGame.triggerSkill === 'function') {
+      initAudio();
+      window.galahGame.triggerSkill();
+    }
+  });
 }
 
 window.addEventListener('blur', () => {

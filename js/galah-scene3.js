@@ -96,11 +96,21 @@
     clearDust();
     scene3El.classList.add('is-active');
     scene3El.setAttribute('aria-hidden', 'false');
+    const skipBtn = document.getElementById('galahSkipIntroBtn');
+    if (skipBtn) skipBtn.classList.add('is-hidden');
+    if (window.galahGame && typeof window.galahGame.enter === 'function') {
+      window.galahGame.enter();
+    }
   }
 
   /** Menyembunyikan kembali lapisan Halaman 3 ke kondisi awal. */
   function reset() {
     clearDust();
+    if (window.galahGame && typeof window.galahGame.exit === 'function') {
+      window.galahGame.exit();
+    }
+    const skipBtn = document.getElementById('galahSkipIntroBtn');
+    if (skipBtn) skipBtn.classList.remove('is-hidden');
     if (!scene3El) return;
     scene3El.classList.remove('is-active');
     scene3El.setAttribute('aria-hidden', 'true');

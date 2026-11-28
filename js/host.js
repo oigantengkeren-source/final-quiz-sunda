@@ -132,6 +132,7 @@ let hostSetupState = {
   quizId: quizLibrary[0].id,
   mode: 'Engklek',
   timeLimit: 'SOAL',
+  galahSessionTime: 60,
   streak: true,
   shuffleQ: false,
   shuffleOpts: true,
@@ -1330,6 +1331,18 @@ function renderHostSetup() {
   document.querySelectorAll('#setupTimePills .setup-opt-pill').forEach((pill) => {
     pill.classList.toggle('active', String(pill.dataset.time) === String(hostSetupState.timeLimit));
   });
+  const galahSec = Number(hostSetupState.galahSessionTime) || 60;
+  const galahSectionEl = document.getElementById('setupGalahSessionSection');
+  if (galahSectionEl) {
+    galahSectionEl.style.display = hostSetupState.mode === 'Galah Asin' ? '' : 'none';
+  }
+  const galahReadoutEl = document.getElementById('setupGalahSessionReadout');
+  if (galahReadoutEl) {
+    galahReadoutEl.textContent = `${galahSec}DTK`;
+  }
+  document.querySelectorAll('#setupGalahSessionPills .setup-opt-pill').forEach((pill) => {
+    pill.classList.toggle('active', Number(pill.dataset.session) === galahSec);
+  });
   const streakBtn = document.getElementById('setupStreakToggle');
   streakBtn.classList.toggle('on', hostSetupState.streak);
   streakBtn.setAttribute('aria-pressed', String(hostSetupState.streak));
@@ -1404,6 +1417,7 @@ document.getElementById('setupResetRulesBtn').addEventListener('click', () => {
   playTone(460, 'triangle', 0.05, 0.08);
   hostSetupState.mode = 'Engklek';
   hostSetupState.timeLimit = 'SOAL';
+  hostSetupState.galahSessionTime = 60;
   hostSetupState.streak = true;
   hostSetupState.shuffleQ = false;
   hostSetupState.shuffleOpts = true;
@@ -1432,6 +1446,18 @@ document.getElementById('setupTimePills').addEventListener('click', (e) => {
   hostSetupState.timeLimit = pill.dataset.time === 'SOAL' ? 'SOAL' : Number(pill.dataset.time);
   renderHostSetup();
 });
+
+const setupGalahSessionPills = document.getElementById('setupGalahSessionPills');
+if (setupGalahSessionPills) {
+  setupGalahSessionPills.addEventListener('click', (e) => {
+    const pill = e.target.closest('.setup-opt-pill');
+    if (!pill) return;
+    initAudio();
+    playTone(540, 'triangle', 0.04, 0.06);
+    hostSetupState.galahSessionTime = Number(pill.dataset.session) || 60;
+    renderHostSetup();
+  });
+}
 
 [
   ['setupStreakToggle', 'streak'],
@@ -1719,6 +1745,7 @@ async function publishHostRoomToFirebase(preserveExistingRoom = false) {
     quizSnapshot: quiz ? JSON.parse(JSON.stringify(quiz)) : null,
     setup: {
       timeLimit: hostSetupState.timeLimit,
+      galahSessionTime: Number(hostSetupState.galahSessionTime) || 60,
       streak: hostSetupState.streak,
       shuffleQ: hostSetupState.shuffleQ,
       shuffleOpts: hostSetupState.shuffleOpts,
@@ -1972,6 +1999,8 @@ if (sceneHost) {
   const hostLobbySettingsSaveBtn = document.getElementById('hostLobbySettingsSaveBtn');
   const hlsModePills = document.getElementById('hlsModePills');
   const hlsTimePills = document.getElementById('hlsTimePills');
+  const hlsGalahSessionGroup = document.getElementById('hlsGalahSessionGroup');
+  const hlsGalahSessionPills = document.getElementById('hlsGalahSessionPills');
   const hlsStreakToggle = document.getElementById('hlsStreakToggle');
   const hlsShuffleOptsToggle = document.getElementById('hlsShuffleOptsToggle');
   const hlsMusicToggle = document.getElementById('hlsMusicToggle');
@@ -1991,6 +2020,15 @@ if (sceneHost) {
     if (hlsTimePills) {
       hlsTimePills.querySelectorAll('.setup-opt-pill').forEach((btn) => {
         btn.classList.toggle('active', String(btn.dataset.time) === String(hlsDraft.timeLimit));
+      });
+    }
+    if (hlsGalahSessionGroup) {
+      hlsGalahSessionGroup.style.display = hlsDraft.mode === 'Galah Asin' ? '' : 'none';
+    }
+    if (hlsGalahSessionPills) {
+      hlsGalahSessionPills.querySelectorAll('.setup-opt-pill').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.session) === (Number(hlsDraft.galahSessionTime) || 60));
+        btn.disabled = isStarted;
       });
     }
     if (hlsStreakToggle) {
@@ -2015,6 +2053,7 @@ if (sceneHost) {
     hlsDraft = {
       mode: hostSetupState.mode,
       timeLimit: hostSetupState.timeLimit,
+      galahSessionTime: Number(hostSetupState.galahSessionTime) || 60,
       streak: hostSetupState.streak,
       shuffleOpts: hostSetupState.shuffleOpts,
       lobbyMusic: hostSetupState.lobbyMusic !== false,
@@ -2037,6 +2076,14 @@ if (sceneHost) {
       const btn = e.target.closest('.setup-opt-pill');
       if (!btn || !hlsDraft) return;
       hlsDraft.timeLimit = btn.dataset.time === 'SOAL' ? 'SOAL' : Number(btn.dataset.time);
+      renderHlsModal();
+    });
+  }
+  if (hlsGalahSessionPills) {
+    hlsGalahSessionPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.setup-opt-pill');
+      if (!btn || btn.disabled || !hlsDraft) return;
+      hlsDraft.galahSessionTime = Number(btn.dataset.session) || 60;
       renderHlsModal();
     });
   }
@@ -2069,6 +2116,7 @@ if (sceneHost) {
       if (!hlsDraft) return;
       hostSetupState.mode = hlsDraft.mode;
       hostSetupState.timeLimit = hlsDraft.timeLimit;
+      hostSetupState.galahSessionTime = Number(hlsDraft.galahSessionTime) || 60;
       hostSetupState.streak = hlsDraft.streak;
       hostSetupState.shuffleOpts = hlsDraft.shuffleOpts;
       hostSetupState.lobbyMusic = hlsDraft.lobbyMusic;
@@ -2088,6 +2136,7 @@ if (sceneHost) {
             mode: hostSetupState.mode,
             setup: {
               timeLimit: hostSetupState.timeLimit,
+              galahSessionTime: Number(hostSetupState.galahSessionTime) || 60,
               streak: hostSetupState.streak,
               shuffleQ: hostSetupState.shuffleQ,
               shuffleOpts: hostSetupState.shuffleOpts,

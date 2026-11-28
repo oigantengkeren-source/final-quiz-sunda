@@ -221,6 +221,19 @@ async function handleJoin(e) {
     return;
   }
 
+  // Kode pintas Mode Simulasi Lokal (tanpa Host/GitHub)
+  const upperCode = code.toUpperCase();
+  if (upperCode === 'SIM' || upperCode === 'SIMULASI' || upperCode === 'DEMO' || upperCode === 'GALAH') {
+    window.activePlayerRoomPin = null;
+    window.activeRoomData = null;
+    window.hasActiveHostSession = false;
+    if (simulasiBtn) simulasiBtn.style.display = '';
+    playSuccessChime();
+    showToast('Mode Simulasi Lokal aktif! Silakan isi nama dan pilih karakter.', 'success');
+    transitionJoinToNameWithMagnifier();
+    return;
+  }
+
   if (!window.firebaseClient) {
     playErrorBuzz();
     showToast('Layanan koneksi ruang tidak tersedia.', 'warning');
@@ -266,6 +279,7 @@ async function handleJoin(e) {
       hostSetupState.mode = room.mode || 'Engklek';
       if (room.setup) {
         hostSetupState.timeLimit = room.setup.timeLimit || 'SOAL';
+        hostSetupState.galahSessionTime = Number(room.setup.galahSessionTime) || 60;
         hostSetupState.streak = room.setup.streak !== false;
         hostSetupState.shuffleQ = Boolean(room.setup.shuffleQ);
         hostSetupState.shuffleOpts = room.setup.shuffleOpts !== false;
@@ -1056,27 +1070,31 @@ function startWaitingRoomLiveSync() {
       }
 
       if (room.status === 'finished') {
-        const handled = (window.engklekGame && typeof window.engklekGame.forceFinishToPodiumFromHost === 'function')
-          ? window.engklekGame.forceFinishToPodiumFromHost(room)
-          : false;
-        if (!handled && typeof openPodiumScreen === 'function') {
-          const standings = playerList
-            .map((p) => ({
-              name: p.name || 'Player',
-              score: Number(p.score) || 0,
-              avatar: p.avatar || 'assets/characters/char_male.png',
-              isMe: p.id === myPid
-            }))
-            .sort((a, b) => b.score - a.score);
-          openPodiumScreen({
-            pin: window.activePlayerRoomPin || room.pin || '482915',
-            modeLabel: room.mode || 'ENGKLEK ARENA',
-            totalQuestions: 1,
-            answeredCount: 1,
-            correctCount: 0,
-            durationText: '2 MNT',
-            standings
-          });
+        if (window.galahGame && typeof window.galahGame.isActive === 'function' && window.galahGame.isActive()) {
+          window.galahGame.finishToPodium();
+        } else {
+          const handled = (window.engklekGame && typeof window.engklekGame.forceFinishToPodiumFromHost === 'function')
+            ? window.engklekGame.forceFinishToPodiumFromHost(room)
+            : false;
+          if (!handled && typeof openPodiumScreen === 'function') {
+            const standings = playerList
+              .map((p) => ({
+                name: p.name || 'Player',
+                score: Number(p.score) || 0,
+                avatar: p.avatar || 'assets/characters/char_male.png',
+                isMe: p.id === myPid
+              }))
+              .sort((a, b) => b.score - a.score);
+            openPodiumScreen({
+              pin: window.activePlayerRoomPin || room.pin || '482915',
+              modeLabel: room.mode || 'ENGKLEK ARENA',
+              totalQuestions: 1,
+              answeredCount: 1,
+              correctCount: 0,
+              durationText: '2 MNT',
+              standings
+            });
+          }
         }
         window.firebaseClient.stopListening();
         return;
@@ -1161,6 +1179,7 @@ window.addEventListener('load', async () => {
 const sceneGalahAsin = document.getElementById('sceneGalahAsin');
 
 function resetGalahAsinScenes() {
+  if (window.galahGame && typeof window.galahGame.exit === 'function') window.galahGame.exit();
   if (window.GalahAsinScene1 && typeof window.GalahAsinScene1.reset === 'function') window.GalahAsinScene1.reset();
   if (window.GalahAsinScene2 && typeof window.GalahAsinScene2.reset === 'function') window.GalahAsinScene2.reset();
   if (window.GalahAsinScene3 && typeof window.GalahAsinScene3.reset === 'function') window.GalahAsinScene3.reset();
@@ -1550,4 +1569,40 @@ function transitionLivingSaungToWide() {
     isSceneTransitioning = false;
   }, 670);
 }
+
+// Pintasan URL Mode Simulasi Lokal (?sim=1 | ?sim=galah | ?sim=arena)
+(function initLocalSimulationFromQuery() {
+  let simParam = '';
+  try {
+    simParam = (new URLSearchParams(window.location.search).get('sim') || '').trim().toLowerCase();
+  } catch (_) {}
+  if (!simParam) return;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.activePlayerRoomPin = null;
+    window.activeRoomData = null;
+    window.hasActiveHostSession = false;
+    if (simulasiBtn) simulasiBtn.style.display = '';
+
+    if (simParam === 'galah' || simParam === 'arena') {
+      document.querySelectorAll('.scene.active').forEach((sc) => sc.classList.remove('active'));
+      resetGalahAsinScenes();
+      if (sceneGalahAsin) sceneGalahAsin.classList.add('active');
+      if (typeof renderEmojiHuds === 'function') renderEmojiHuds();
+      if (simParam === 'arena') {
+        if (window.GalahAsinScene3 && typeof window.GalahAsinScene3.enter === 'function') {
+          window.GalahAsinScene3.enter();
+        }
+      } else if (window.GalahAsinScene1 && typeof window.GalahAsinScene1.enter === 'function') {
+        window.GalahAsinScene1.enter();
+      }
+      showToast('Simulasi Galah Asin siap dimainkan!', 'success');
+    } else {
+      document.querySelectorAll('.scene.active').forEach((sc) => sc.classList.remove('active'));
+      if (scene3) scene3.classList.add('active');
+      if (hintText) hintText.innerHTML = '<strong>Mode Simulasi:</strong> Klik <strong>Masuk</strong> di kanan bawah untuk memilih Engklek atau Galah Asin.';
+      showToast('Mode Simulasi Lokal siap!', 'success');
+    }
+  });
+})();
 

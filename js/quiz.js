@@ -491,8 +491,10 @@ function finalizeQuestionChoice(idx, timedOut = false) {
   if (qFeedbackBox) {
     qFeedbackBox.classList.add('open', isCorrect ? 'is-correct' : 'is-wrong');
     qFeedbackTitle.textContent = isCorrect
-      ? '✓ Jawaban Benar! Maju 1 petak'
-      : (timedOut ? '✕ Waktu Habis! Mundur 1 petak' : '✕ Kurang Tepat! Mundur 1 petak');
+      ? (activeQuestionState.correctTitle || '✓ Jawaban Benar! Maju 1 petak')
+      : (timedOut
+          ? (activeQuestionState.timeoutTitle || '✕ Waktu Habis! Mundur 1 petak')
+          : (activeQuestionState.wrongTitle || '✕ Kurang Tepat! Mundur 1 petak'));
     qFeedbackExp.textContent = q.explanation || '';
   }
 
@@ -519,6 +521,9 @@ function openQuestionScreen({
   debuffPct = 0,
   panicMs = 3000,
   autoCloseDelayMs = 0,
+  correctTitle = null,
+  wrongTitle = null,
+  timeoutTitle = null,
   onAnswer = null,
   onContinue = null,
   onClose = null
@@ -539,6 +544,9 @@ function openQuestionScreen({
     timeLimitMs,
     deadline: timeLimitMs > 0 ? Date.now() + timeLimitMs : 0,
     autoCloseDelayMs,
+    correctTitle,
+    wrongTitle,
+    timeoutTitle,
     onAnswer,
     onContinue,
     onClose
