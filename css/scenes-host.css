@@ -34,7 +34,7 @@
 }
 
 .host-clickable {
-  font-family: 'Pixelify Sans', 'Courier New', monospace, sans-serif;
+  font-family: var(--font-ui);
   cursor: pointer;
   transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.12s ease;
 }
@@ -51,15 +51,17 @@
 
 .host-pin-btn {
   height: 68%;
-  padding: 0 12px;
+  padding: 0 14px;
   background: #f9ebd0;
   border: 3px solid #2b1808;
   box-shadow: inset 0 2px 0 #fff8ea, inset 0 -2px 0 #dfc599;
-  border-radius: 3px;
+  border-radius: 6px;
   color: #2f1c0b;
-  font-size: clamp(12px, 1.55vw, 17px);
-  font-weight: 700;
-  letter-spacing: 0.8px;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(13px, 1.55vw, 18px);
+  font-weight: 900;
+  letter-spacing: 1px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -404,15 +406,90 @@
 }
 
 .host-share-pin-box {
-  padding: 10px 14px;
+  padding: 12px 16px;
   background: #fff8e6;
   border: 3px solid #593310;
   border-radius: 10px;
-  font-size: clamp(24px, 3.2vw, 34px);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(26px, 3.3vw, 36px);
   font-weight: 900;
-  letter-spacing: 3px;
+  letter-spacing: 3.5px;
   color: #2f1a07;
   user-select: text;
+}
+
+/* Host Pipeline Readable Font & Flow Stepper */
+.host-suite-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.hs-flow-stepper {
+  position: absolute;
+  top: 16px;
+  left: 416px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(45, 25, 8, 0.86);
+  border: 2px solid #a8763e;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  z-index: 12;
+}
+
+.hs-flow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #e4cfab;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hs-flow-step.is-link {
+  cursor: pointer;
+}
+
+.hs-flow-step.is-link:hover {
+  background: rgba(255, 240, 195, 0.16);
+  color: #ffffff;
+}
+
+.hs-flow-step.is-active {
+  background: linear-gradient(180deg, #6cb33f 0%, #4b8a25 100%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.hs-flow-step.is-done {
+  color: #a9f086;
+}
+
+.hs-flow-arrow {
+  color: #c8a26a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ks-home-btn-pos {
+  left: 842px;
+  top: 17px;
+  height: 39px;
+  padding: 0 14px;
+  font-size: 12.5px;
 }
 
 .host-bottom-dock {
@@ -721,15 +798,6 @@
 
 .toggle-btn:hover {
   background: rgba(56, 70, 88, 0.95);
-}
-
-/* === HOST PIPELINE (100% EXACT ASSET PACK + 1280x720 SCALED CANVAS) === */
-.host-suite-scene {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  font-family: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
 }
 
 .host-suite-scene.active {

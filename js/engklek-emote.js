@@ -735,11 +735,18 @@ if (backToLivingSaungBtn) {
 
 if (sceneTopDownEngklek) {
   sceneTopDownEngklek.addEventListener('click', (e) => {
-    if (e.target.closest('#backToLivingSaungBtn') || e.target.closest('.emoji-hud-wrap') || e.target.closest('.mobile-gamepad') || e.target.closest('.engklek-tile') || e.target.closest('#engklekHudTop')) return;
-    if (window.engklekGame && window.engklekGame.isBoardLocked()) return;
+    if (e.target.closest('#backToLivingSaungBtn') || e.target.closest('.emoji-hud-wrap') || e.target.closest('.mobile-gamepad') || e.target.closest('#engklekHudTop') || e.target.closest('#engklekPowerUpBar') || e.target.closest('#engklekLeftPanel')) return;
     const rect = sceneTopDownEngklek.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * 100;
     const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+
+    if (window.engklekGame && window.engklekGame.getPhase && window.engklekGame.getPhase() === 'gacuk') {
+      window.engklekGame.handleArenaThrowClick(clickX, clickY);
+      return;
+    }
+
+    if (e.target.closest('.engklek-tile')) return;
+    if (window.engklekGame && window.engklekGame.isBoardLocked()) return;
 
     // Klik di area depan/pintu Saung mengarahkan karakter otomatis ke pintu kembali ke Saung Dekat
     const clickedSaungDoorway = (clickX <= 25.8 && clickY <= 55.0);

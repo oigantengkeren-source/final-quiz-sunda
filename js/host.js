@@ -805,6 +805,15 @@ function openKuisSaya() {
   showHostSuiteScene(sceneKuisSaya, '<strong>Kuis Saya:</strong> Pilih paket kuis untuk dihost atau kelola soal di Studio Kuis.');
 }
 
+const ksBackHomeQuickBtn = document.getElementById('ksBackHomeQuickBtn');
+if (ksBackHomeQuickBtn) {
+  ksBackHomeQuickBtn.addEventListener('click', () => {
+    initAudio();
+    playTone(440, 'triangle', 0.05, 0.08);
+    showHostSuiteScene(scene1, 'Masukkan kode lalu klik <strong>Join</strong>');
+  });
+}
+
 document.getElementById('kuisBackHomeBtn').addEventListener('click', () => {
   initAudio();
   playTone(440, 'triangle', 0.05, 0.08);
@@ -1177,8 +1186,8 @@ document.getElementById('studioSaveQuizBtn').addEventListener('click', () => {
   const quiz = getActiveStudioQuiz();
   const hasValid = finalizeStudioQuiz(quiz);
   playSuccessChime();
-  openKuisSaya();
-  showToast(hasValid ? 'Kuis berhasil disimpan & siap dimainkan!' : 'Kuis disimpan sebagai draf.');
+  loadQuestionIntoStudioEditor();
+  showToast(hasValid ? 'Soal & kuis tersimpan! Klik "Host Kuis" untuk lanjut Setup.' : 'Draf kuis tersimpan!', 'success');
 });
 
 document.getElementById('studioBackBtn').addEventListener('click', () => {

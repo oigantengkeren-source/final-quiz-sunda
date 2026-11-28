@@ -462,6 +462,10 @@ function finalizeQuestionChoice(idx, timedOut = false) {
   if (!timedOut && !chosen) return;
 
   activeQuestionState.answered = true;
+  let remainingRatio = 0;
+  if (!timedOut && activeQuestionState.timeLimitMs > 0 && activeQuestionState.deadline > 0) {
+    remainingRatio = Math.max(0, Math.min(1, (activeQuestionState.deadline - Date.now()) / activeQuestionState.timeLimitMs));
+  }
   stopQuestionTimers();
 
   const isCorrect = !timedOut && chosen === q.answer;
@@ -493,7 +497,7 @@ function finalizeQuestionChoice(idx, timedOut = false) {
   }
 
   if (typeof activeQuestionState.onAnswer === 'function') {
-    activeQuestionState.onAnswer(isCorrect, chosen, q, { timedOut });
+    activeQuestionState.onAnswer(isCorrect, chosen, q, { timedOut, remainingRatio });
   }
 
   const autoDelay = Number(activeQuestionState.autoCloseDelayMs);
@@ -532,6 +536,8 @@ function openQuestionScreen({
   activeQuestionState = {
     questionData,
     answered: false,
+    timeLimitMs,
+    deadline: timeLimitMs > 0 ? Date.now() + timeLimitMs : 0,
     autoCloseDelayMs,
     onAnswer,
     onContinue,

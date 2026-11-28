@@ -93,7 +93,14 @@
           <button type="button" class="hs-drop-item is-danger" id="kuisResetDefaultsBtn">↺ Muat Ulang Paket Bawaan</button>
         </div>
 
-        <img src="assets_host/breadcrumb_kuis_saya.png" alt="Sunda Empire > Kuis Saya" class="hs-asset-img ks-breadcrumb-pos">
+        <div class="hs-flow-stepper" aria-label="Alur Dashboard Host">
+          <span class="hs-flow-step is-active">1. Kuis Saya</span>
+          <span class="hs-flow-arrow">&rsaquo;</span>
+          <span class="hs-flow-step">2. Setup Sesi</span>
+          <span class="hs-flow-arrow">&rsaquo;</span>
+          <span class="hs-flow-step">3. Lobby Live</span>
+        </div>
+        <button type="button" class="hs-asset-btn host-px-btn is-parchment ks-home-btn-pos" id="ksBackHomeQuickBtn" title="Kembali ke Halaman Join">← Beranda</button>
         <button type="button" class="hs-asset-btn ks-sound-pos host-sound-sync" id="ksSoundBtn" title="Suara Efek" aria-label="Suara">
           <img src="assets_host/btn_sound_light.png" alt="Suara">
         </button>
@@ -302,8 +309,8 @@
         <button type="button" class="hs-asset-btn studio-dup-btn-pos" id="studioDuplicateQBtn" title="Duplikat Soal" aria-label="Duplikat Soal">
           <img src="assets_host/btn_duplikat_soal.png" alt="Duplikat Soal">
         </button>
-        <button type="button" class="hs-asset-btn studio-save-quiz-pos" id="studioSaveQuizBtn" title="Simpan seluruh kuis dan kembali ke Kuis Saya">
-          <span>✓ SIMPAN KUIS</span>
+        <button type="button" class="hs-asset-btn studio-save-quiz-pos" id="studioSaveQuizBtn" title="Simpan perubahan soal ini">
+          <span>✓ SIMPAN SOAL</span>
         </button>
       </div>
 
@@ -345,9 +352,13 @@
           <span style="color:#fff8e4;font-size:15px;font-weight:700;line-height:1.15;letter-spacing:0.6px;text-align:center;text-shadow:0 2px 0 #591009;padding:0 18px;">LUNCURKAN LOBI<br>PERMAINAN</span>
         </button>
 
-        <button type="button" class="hs-asset-btn setup-back-pos" id="setupBackBtn" title="Kembali ke Kuis Saya" aria-label="← Kembali ke Kuis">
-          <img src="assets_host/btn_back_kuis.png" alt="← Kembali ke Kuis">
-        </button>
+        <div class="hs-flow-stepper" aria-label="Alur Dashboard Host">
+          <button type="button" class="hs-flow-step is-link is-done" id="setupBackBtn" title="Kembali ke Kuis Saya">✓ 1. Kuis Saya</button>
+          <span class="hs-flow-arrow">&rsaquo;</span>
+          <span class="hs-flow-step is-active">2. Setup Sesi</span>
+          <span class="hs-flow-arrow">&rsaquo;</span>
+          <span class="hs-flow-step">3. Lobby Live</span>
+        </div>
         <button type="button" class="hs-asset-btn setup-sound-pos host-sound-sync" id="setupSoundBtn" title="Suara Efek" aria-label="Suara">
           <img src="assets_host/btn_sound_dark.png" alt="Suara">
         </button>
@@ -457,7 +468,7 @@
             <rect x="13" y="11" width="2" height="2" fill="#241406"/>
           </svg>
         </button>
-        <button type="button" class="host-exit-btn host-clickable" id="hostExitBtn" title="Kembali ke Host Setup">X KELUAR</button>
+        <button type="button" class="host-exit-btn host-clickable" id="hostExitBtn" title="Tutup room dan kembali ke Setup Sesi">← SETUP</button>
       </header>
 
       <div class="host-hero-row">
@@ -520,7 +531,7 @@
           <button type="button" class="host-action-btn btn-settings host-clickable" id="hostSettingsBtn">PENGATURAN</button>
           <button type="button" class="host-action-btn btn-qr host-clickable" id="hostQrBtn">KODE QR</button>
           <button type="button" class="host-action-btn btn-reset host-clickable" id="hostResetBtn">RESET DAFTAR</button>
-          <button type="button" class="host-action-btn btn-end host-clickable" id="hostEndBtn">AKHIRI SESI</button>
+          <button type="button" class="host-action-btn btn-end host-clickable" id="hostEndBtn">TUTUP KE KUIS</button>
         </div>
       </footer>
 
@@ -742,13 +753,35 @@
       <div class="engklek-board-layer" id="engklekBoardLayer" aria-label="Papan Engklek">
         <div class="engklek-tiles-wrap" id="engklekTilesWrap"></div>
         <div class="engklek-gacuk-stone" id="engklekGacukStone" aria-hidden="true"></div>
+        <div class="engklek-bot-gacuk-layer" id="engklekBotGacukLayer" aria-hidden="true"></div>
         <div class="engklek-burst-layer" id="engklekBurstLayer" aria-hidden="true"></div>
       </div>
 
-      <!-- HUD Mekanik Engklek (Petak, Sawah, Skor, Status & Aksi Cepat) -->
+      <!-- Layer Karakter Bot & Floating Score/Event -->
+      <div class="engklek-racers-layer" id="engklekRacersLayer" aria-hidden="true"></div>
+      <div class="engklek-float-layer" id="engklekFloatLayer" aria-hidden="true"></div>
+
+      <!-- Efek Fever Time & Countdown Tengah -->
+      <div class="engklek-fever-glow" id="engklekFeverGlow" aria-hidden="true"></div>
+      <div class="engklek-countdown-overlay" id="engklekCountdownOverlay" aria-hidden="true">
+        <div class="engklek-countdown-text" id="engklekCountdownText"></div>
+      </div>
+
+      <!-- HUD Kiri: Live Mini Leaderboard & Event Feed -->
+      <div class="engklek-left-panel" id="engklekLeftPanel">
+        <div class="engklek-mini-lb" id="engklekMiniLb" aria-label="Klasemen Sementara"></div>
+        <div class="engklek-event-feed" id="engklekEventFeed" aria-live="polite"></div>
+      </div>
+
+      <!-- HUD Atas: Timer Match, Fever Banner, Buff Strip, Status & Aksi -->
       <div class="engklek-hud-top" id="engklekHudTop">
-        <div class="engklek-hud-stats" id="engklekHudStats">Petak: 1/10 &bull; Sawah: 0 &bull; Skor: 0</div>
-        <div class="engklek-hud-msg" id="engklekHudMsg">Lempar Gacuk! Klik petak 2–9 di papan.</div>
+        <div class="engklek-timer-row" id="engklekTimerRow">
+          <div class="engklek-timer-pill" id="engklekTimerVal">2:00</div>
+          <div class="engklek-fever-banner" id="engklekFeverBanner" style="display:none;">FEVER TIME! Poin x2 • Jeda 1/2</div>
+          <div class="engklek-hud-stats" id="engklekHudStats">Petak: 1/10 &bull; Sawah: 0 &bull; Skor: 0</div>
+        </div>
+        <div class="engklek-status-strip" id="engklekStatusStrip"></div>
+        <div class="engklek-hud-msg" id="engklekHudMsg">Lempar Gacuk! Klik di mana saja pada papan Engklek.</div>
         <div class="engklek-hud-actions" id="engklekHudActions">
           <button type="button" class="engklek-hud-btn is-gold" id="engklekClaimBtn" style="display:none;">Klaim Sawah (S)</button>
           <button type="button" class="engklek-hud-btn is-teal" id="engklekSkipCooldownBtn" style="display:none;">Lanjut Sekarang ▸</button>
@@ -756,11 +789,63 @@
         </div>
       </div>
 
+      <!-- Power-Up Bar Bawah ([1] Poin x2, [2] Perisai, [3] Sabotase) -->
+      <div class="engklek-powerup-bar" id="engklekPowerUpBar" aria-label="Power-Up Arena">
+        <button type="button" class="engklek-pu-btn is-double is-empty" id="engklekPuDoubleBtn" data-pu="double" title="Gunakan Poin x2 (Tombol 1)">
+          <span class="engklek-pu-key">1</span>
+          <span class="engklek-pu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.9 8.2L21.6 9.1L16.7 13.8L17.9 20.5L12 17.3L6.1 20.5L7.3 13.8L2.4 9.1L9.1 8.2L12 2Z" fill="#ffd84d" stroke="#2f1a07" stroke-width="1.8" stroke-linejoin="round"/>
+              <text x="12" y="14.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#2f1a07" font-family="sans-serif">2x</text>
+            </svg>
+          </span>
+          <span class="engklek-pu-label">Poin x2</span>
+          <span class="engklek-pu-count" id="engklekPuDoubleCount">0</span>
+        </button>
+
+        <button type="button" class="engklek-pu-btn is-shield is-empty" id="engklekPuShieldBtn" data-pu="shield" title="Aktifkan Perisai (Tombol 2)">
+          <span class="engklek-pu-key">2</span>
+          <span class="engklek-pu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L4.5 5.6V11.6C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.6V5.6L12 2.5Z" fill="#5dade2" stroke="#102a43" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M12 5.2V19.2C14.9 18.1 17 15 17 11.6V7.2L12 5.2Z" fill="#85c1e9"/>
+            </svg>
+          </span>
+          <span class="engklek-pu-label">Perisai</span>
+          <span class="engklek-pu-count" id="engklekPuShieldCount">0</span>
+        </button>
+
+        <button type="button" class="engklek-pu-btn is-sabotage is-empty" id="engklekPuSabotageBtn" data-pu="sabotage" title="Kirim Sabotase ke Rank 1 (Tombol 3)">
+          <span class="engklek-pu-key">3</span>
+          <span class="engklek-pu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M13.5 2L5 13.5H11.5L10.2 22L19 10.5H12.5L13.5 2Z" fill="#ff6b6b" stroke="#2d0a0a" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="engklek-pu-label">Sabotase</span>
+          <span class="engklek-pu-count" id="engklekPuSabotageCount">0</span>
+        </button>
+      </div>
+
       <div class="living-player-stage is-male topdown-player" id="topdownPlayerStage" title="Karakter Anda (W/A/S/D, Panah, Spasi Loncat, atau Klik Tanah)">
         <div class="living-emote-bubble" id="topdownEmoteBubble" aria-hidden="true">
           <img src="" alt="Emote" class="living-emote-img" id="topdownEmoteImg">
         </div>
+        <div class="engklek-crown-slot" aria-hidden="true">
+          <svg viewBox="0 0 28 20" fill="none">
+            <path d="M2 16L4 5L9.5 10.5L14 3L18.5 10.5L24 5L26 16H2Z" fill="#ffd700" stroke="#4a2a06" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="2" y="15.5" width="24" height="3.2" rx="1" fill="#e6a817" stroke="#4a2a06" stroke-width="1.6"/>
+          </svg>
+        </div>
         <div class="living-nametag" id="topdownPlayerNametag">Player</div>
+        <div class="engklek-shield-aura" aria-hidden="true">
+          <span class="engklek-shield-badge">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L4.5 5.6V11.6C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.6V5.6L12 2.5Z" fill="#5dade2" stroke="#0c243c" stroke-width="2"/>
+            </svg>
+          </span>
+        </div>
+        <div class="engklek-fire-aura" aria-hidden="true"></div>
         <div class="living-player-body" id="topdownPlayerBody">
           <img src="assets/characters/char_male_neutral.png" alt="Player Sprite" class="living-player-sprite" id="topdownPlayerSprite">
           <div class="living-player-shadow"></div>

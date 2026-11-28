@@ -292,6 +292,24 @@ body.is-touch-device .mobile-gamepad.is-visible {
   .engklek-hud-btn {
     padding: 3px 9px;
   }
+  .engklek-left-panel {
+    top: 42px;
+    left: 8px;
+    width: clamp(120px, 21%, 175px);
+    gap: 4px;
+  }
+  .engklek-mini-lb {
+    padding: 4px 6px;
+  }
+  .engklek-powerup-bar {
+    bottom: 6px;
+    gap: 5px;
+    padding: 3px 6px;
+  }
+  .engklek-pu-btn {
+    padding: 3px 7px;
+    gap: 4px;
+  }
 
   #sceneHost .host-topbar {
     height: auto;
