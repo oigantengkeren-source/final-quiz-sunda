@@ -541,6 +541,79 @@
           </div>
         </div>
       </div>
+
+      <!-- Modal Konfirmasi Keluar / Akhiri Room Host -->
+      <div class="preset-picker-modal" id="hostExitConfirmModal">
+        <div class="parchment-panel preset-picker-card" style="width:min(440px,92%);gap:12px;text-align:center;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong id="hostExitConfirmTitle" style="font-size:16px;color:#7f1d1d;">Yakin ingin keluar dari room?</strong>
+            <button type="button" class="host-px-btn is-parchment" id="hostExitCancelXBtn" style="padding:4px 10px;font-size:12px;">Tutup</button>
+          </div>
+          <p id="hostExitConfirmDesc" style="margin:0;font-size:12.5px;line-height:1.45;color:#3b2009;"></p>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:2px;">
+            <button type="button" class="host-px-btn is-parchment" id="hostExitCancelBtn" style="padding:8px 16px;font-size:12.5px;">Batal (Tetap di Room)</button>
+            <button type="button" class="host-px-btn is-danger" id="hostExitConfirmBtn" style="padding:8px 16px;font-size:12.5px;">Ya, Keluar &amp; Tutup Room</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Pengaturan Di Dalam Lobby (Tanpa Keluar Room) -->
+      <div class="preset-picker-modal" id="hostLobbySettingsModal">
+        <div class="parchment-panel preset-picker-card" style="width:min(480px,92%);gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:16px;color:#351d07;">Pengaturan Sesi Live</strong>
+            <button type="button" class="host-px-btn is-parchment" id="hostLobbySettingsCloseBtn" style="padding:5px 11px;font-size:12px;">Tutup</button>
+          </div>
+
+          <div class="host-ls-group">
+            <label class="host-ls-label">Mode Permainan</label>
+            <div class="host-ls-pills" id="hlsModePills">
+              <button type="button" class="setup-opt-pill" data-mode="Engklek">Engklek</button>
+              <button type="button" class="setup-opt-pill" data-mode="Galah Asin">Galah Asin</button>
+            </div>
+          </div>
+
+          <div class="host-ls-group">
+            <label class="host-ls-label">Batas Waktu per Soal</label>
+            <div class="host-ls-pills" id="hlsTimePills">
+              <button type="button" class="setup-opt-pill" data-time="SOAL">Sesuai Soal</button>
+              <button type="button" class="setup-opt-pill" data-time="10">10s</button>
+              <button type="button" class="setup-opt-pill" data-time="15">15s</button>
+              <button type="button" class="setup-opt-pill" data-time="20">20s</button>
+              <button type="button" class="setup-opt-pill" data-time="25">25s</button>
+            </div>
+          </div>
+
+          <div class="host-ls-toggles">
+            <div class="setup-toggle-row">
+              <span>Poin Kombo / Beruntun</span>
+              <button type="button" class="setup-switch" id="hlsStreakToggle" aria-pressed="true"></button>
+            </div>
+            <div class="setup-toggle-row">
+              <span>Acak Pilihan Jawaban</span>
+              <button type="button" class="setup-switch" id="hlsShuffleOptsToggle" aria-pressed="true"></button>
+            </div>
+            <div class="setup-toggle-row">
+              <span>Musik Latar Ruang Tunggu</span>
+              <button type="button" class="setup-switch" id="hlsMusicToggle" aria-pressed="true"></button>
+            </div>
+          </div>
+
+          <div class="host-ls-group">
+            <label for="hlsMusicSelect" class="host-ls-label">Pilihan Musik Lobi</label>
+            <select id="hlsMusicSelect" class="setup-music-select" style="width:100%;height:30px;">
+              <option value="degung">Gamelan Degung</option>
+              <option value="angklung">Bambu Angklung</option>
+              <option value="kecapi">Kecapi Suling</option>
+              <option value="ceria">Lobi Ceria (8-Bit)</option>
+            </select>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+            <button type="button" class="host-px-btn is-green" id="hostLobbySettingsSaveBtn" style="padding:8px 16px;font-size:12.5px;">✓ Simpan &amp; Terapkan</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- SCENE 2: ENTER NAME -->

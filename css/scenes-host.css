@@ -802,6 +802,54 @@
   color: #36200b;
 }
 
+.host-px-btn.is-danger {
+  background: linear-gradient(180deg, #eb4637 0%, #c6281c 100%);
+  box-shadow: inset 0 2px 0 #ff857a, 0 2px 0 #6e110a;
+  color: #ffffff;
+}
+
+.host-ls-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+
+.host-ls-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4b2d0e;
+  text-transform: uppercase;
+}
+
+.host-ls-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.host-ls-pills .setup-opt-pill {
+  flex: 1;
+  min-width: 58px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+
+.host-ls-pills .setup-opt-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.host-ls-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 249, 230, 0.72);
+  border: 2px solid #b58d52;
+  border-radius: 8px;
+}
+
 .hs-asset-btn {
   position: absolute;
   padding: 0;

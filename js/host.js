@@ -1784,21 +1784,200 @@ if (sceneHost) {
     }
   });
 
-  document.getElementById('hostExitBtn').addEventListener('click', () => {
-    endActiveHostRoom('ended');
-    openHostSetupForQuiz(hostSetupState.quizId);
-  });
+  const hostExitConfirmModal = document.getElementById('hostExitConfirmModal');
+  const hostExitConfirmTitle = document.getElementById('hostExitConfirmTitle');
+  const hostExitConfirmDesc = document.getElementById('hostExitConfirmDesc');
+  const hostExitConfirmBtn = document.getElementById('hostExitConfirmBtn');
+  const hostExitCancelBtn = document.getElementById('hostExitCancelBtn');
+  const hostExitCancelXBtn = document.getElementById('hostExitCancelXBtn');
+  let pendingHostExitDestination = 'setup'; // 'setup' | 'kuis'
 
-  document.getElementById('hostSettingsBtn').addEventListener('click', () => {
-    endActiveHostRoom('ended');
-    openHostSetupForQuiz(hostSetupState.quizId);
+  const openHostExitConfirm = (dest) => {
+    pendingHostExitDestination = dest;
+    const count = activeHostLobbyPlayers.length;
+    if (hostExitConfirmTitle) {
+      hostExitConfirmTitle.textContent = dest === 'kuis'
+        ? 'Yakin ingin mengakhiri sesi room?'
+        : 'Yakin ingin keluar dari room?';
+    }
+    if (hostExitConfirmDesc) {
+      hostExitConfirmDesc.textContent = count > 0
+        ? `Saat ini ada ${count} pemain terhubung di PIN ${hostSetupState.pin}. Jika kamu keluar, room akan ditutup dan seluruh pemain akan terputus.`
+        : `Room PIN ${hostSetupState.pin} akan ditutup dan kode PIN ini tidak bisa dipakai join lagi.`;
+    }
+    if (hostExitConfirmModal) hostExitConfirmModal.classList.add('open');
+  };
+
+  const closeHostExitConfirm = () => {
+    if (hostExitConfirmModal) hostExitConfirmModal.classList.remove('open');
+  };
+
+  if (hostExitCancelBtn) hostExitCancelBtn.addEventListener('click', closeHostExitConfirm);
+  if (hostExitCancelXBtn) hostExitCancelXBtn.addEventListener('click', closeHostExitConfirm);
+  if (hostExitConfirmModal) {
+    hostExitConfirmModal.addEventListener('click', (e) => {
+      if (e.target === hostExitConfirmModal) closeHostExitConfirm();
+    });
+  }
+  if (hostExitConfirmBtn) {
+    hostExitConfirmBtn.addEventListener('click', () => {
+      closeHostExitConfirm();
+      endActiveHostRoom('ended');
+      if (pendingHostExitDestination === 'kuis') {
+        openKuisSaya();
+        showToast('Sesi lobi diakhiri.');
+      } else {
+        openHostSetupForQuiz(hostSetupState.quizId);
+      }
+    });
+  }
+
+  document.getElementById('hostExitBtn').addEventListener('click', () => {
+    openHostExitConfirm('setup');
   });
 
   document.getElementById('hostEndBtn').addEventListener('click', () => {
-    endActiveHostRoom('ended');
-    openKuisSaya();
-    showToast('Sesi lobi diakhiri.');
+    openHostExitConfirm('kuis');
   });
+
+  // In-Lobby Settings Modal (Pengaturan tanpa keluar dari lobby)
+  const hostLobbySettingsModal = document.getElementById('hostLobbySettingsModal');
+  const hostLobbySettingsCloseBtn = document.getElementById('hostLobbySettingsCloseBtn');
+  const hostLobbySettingsSaveBtn = document.getElementById('hostLobbySettingsSaveBtn');
+  const hlsModePills = document.getElementById('hlsModePills');
+  const hlsTimePills = document.getElementById('hlsTimePills');
+  const hlsStreakToggle = document.getElementById('hlsStreakToggle');
+  const hlsShuffleOptsToggle = document.getElementById('hlsShuffleOptsToggle');
+  const hlsMusicToggle = document.getElementById('hlsMusicToggle');
+  const hlsMusicSelect = document.getElementById('hlsMusicSelect');
+
+  let hlsDraft = null;
+
+  const renderHlsModal = () => {
+    if (!hlsDraft) return;
+    const isStarted = activeHostRoomStatus === 'started';
+    if (hlsModePills) {
+      hlsModePills.querySelectorAll('.setup-opt-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === hlsDraft.mode);
+        btn.disabled = isStarted;
+      });
+    }
+    if (hlsTimePills) {
+      hlsTimePills.querySelectorAll('.setup-opt-pill').forEach((btn) => {
+        btn.classList.toggle('active', String(btn.dataset.time) === String(hlsDraft.timeLimit));
+      });
+    }
+    if (hlsStreakToggle) {
+      hlsStreakToggle.classList.toggle('on', hlsDraft.streak);
+      hlsStreakToggle.setAttribute('aria-pressed', String(hlsDraft.streak));
+    }
+    if (hlsShuffleOptsToggle) {
+      hlsShuffleOptsToggle.classList.toggle('on', hlsDraft.shuffleOpts);
+      hlsShuffleOptsToggle.setAttribute('aria-pressed', String(hlsDraft.shuffleOpts));
+    }
+    if (hlsMusicToggle) {
+      hlsMusicToggle.classList.toggle('on', hlsDraft.lobbyMusic);
+      hlsMusicToggle.setAttribute('aria-pressed', String(hlsDraft.lobbyMusic));
+    }
+    if (hlsMusicSelect) {
+      hlsMusicSelect.value = hlsDraft.lobbyMusicTrack || 'degung';
+      hlsMusicSelect.disabled = !hlsDraft.lobbyMusic;
+    }
+  };
+
+  const openHostLobbySettings = () => {
+    hlsDraft = {
+      mode: hostSetupState.mode,
+      timeLimit: hostSetupState.timeLimit,
+      streak: hostSetupState.streak,
+      shuffleOpts: hostSetupState.shuffleOpts,
+      lobbyMusic: hostSetupState.lobbyMusic !== false,
+      lobbyMusicTrack: hostSetupState.lobbyMusicTrack || 'degung'
+    };
+    renderHlsModal();
+    if (hostLobbySettingsModal) hostLobbySettingsModal.classList.add('open');
+  };
+
+  if (hlsModePills) {
+    hlsModePills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.setup-opt-pill');
+      if (!btn || btn.disabled || !hlsDraft) return;
+      hlsDraft.mode = btn.dataset.mode;
+      renderHlsModal();
+    });
+  }
+  if (hlsTimePills) {
+    hlsTimePills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.setup-opt-pill');
+      if (!btn || !hlsDraft) return;
+      hlsDraft.timeLimit = btn.dataset.time === 'SOAL' ? 'SOAL' : Number(btn.dataset.time);
+      renderHlsModal();
+    });
+  }
+  [
+    [hlsStreakToggle, 'streak'],
+    [hlsShuffleOptsToggle, 'shuffleOpts'],
+    [hlsMusicToggle, 'lobbyMusic']
+  ].forEach(([el, key]) => {
+    if (!el) return;
+    el.addEventListener('click', () => {
+      if (!hlsDraft) return;
+      hlsDraft[key] = !hlsDraft[key];
+      renderHlsModal();
+    });
+  });
+  if (hlsMusicSelect) {
+    hlsMusicSelect.addEventListener('change', (e) => {
+      if (!hlsDraft) return;
+      hlsDraft.lobbyMusicTrack = e.target.value;
+    });
+  }
+  if (hostLobbySettingsCloseBtn && hostLobbySettingsModal) {
+    hostLobbySettingsCloseBtn.addEventListener('click', () => hostLobbySettingsModal.classList.remove('open'));
+    hostLobbySettingsModal.addEventListener('click', (e) => {
+      if (e.target === hostLobbySettingsModal) hostLobbySettingsModal.classList.remove('open');
+    });
+  }
+  if (hostLobbySettingsSaveBtn) {
+    hostLobbySettingsSaveBtn.addEventListener('click', async () => {
+      if (!hlsDraft) return;
+      hostSetupState.mode = hlsDraft.mode;
+      hostSetupState.timeLimit = hlsDraft.timeLimit;
+      hostSetupState.streak = hlsDraft.streak;
+      hostSetupState.shuffleOpts = hlsDraft.shuffleOpts;
+      hostSetupState.lobbyMusic = hlsDraft.lobbyMusic;
+      hostSetupState.lobbyMusicTrack = hlsDraft.lobbyMusicTrack;
+
+      syncHostLobbyFromSetup(false);
+      if (hostSetupState.lobbyMusic && soundEnabled) {
+        startLobbyBgm(hostSetupState.lobbyMusicTrack, false);
+      } else {
+        stopLobbyBgm();
+      }
+      if (hostLobbySettingsModal) hostLobbySettingsModal.classList.remove('open');
+
+      if (window.firebaseClient && hostSetupState.pin) {
+        try {
+          await window.firebaseClient.patchRoom(hostSetupState.pin, {
+            mode: hostSetupState.mode,
+            setup: {
+              timeLimit: hostSetupState.timeLimit,
+              streak: hostSetupState.streak,
+              shuffleQ: hostSetupState.shuffleQ,
+              shuffleOpts: hostSetupState.shuffleOpts,
+              leaderboard: hostSetupState.leaderboard
+            }
+          });
+        } catch (_) {}
+      }
+      playSuccessChime();
+      showToast('Pengaturan room diperbarui tanpa keluar dari lobby!', 'success');
+    });
+  }
+
+  document.getElementById('hostSettingsBtn').addEventListener('click', openHostLobbySettings);
+  const hostModeTopBtn = document.getElementById('hostModeBtn');
+  if (hostModeTopBtn) hostModeTopBtn.addEventListener('click', openHostLobbySettings);
 
   document.getElementById('hostQrBtn').addEventListener('click', () => {
     const shareUrl = `${window.location.origin}${window.location.pathname}?pin=${encodeURIComponent(hostSetupState.pin)}`;
