@@ -280,6 +280,7 @@ async function handleJoin(e) {
       if (room.setup) {
         hostSetupState.timeLimit = room.setup.timeLimit || 'SOAL';
         hostSetupState.galahSessionTime = Number(room.setup.galahSessionTime) || 60;
+        hostSetupState.galahRounds = Number(room.setup.galahRounds) || 2;
         hostSetupState.streak = room.setup.streak !== false;
         hostSetupState.shuffleQ = Boolean(room.setup.shuffleQ);
         hostSetupState.shuffleOpts = room.setup.shuffleOpts !== false;
@@ -1110,6 +1111,9 @@ function startWaitingRoomLiveSync() {
 
       if ((room.status === 'waiting' || room.status === 'started') && !roomIsGalah && window.engklekGame && typeof window.engklekGame.onRoomUpdate === 'function') {
         window.engklekGame.onRoomUpdate(room);
+      }
+      if (room.status === 'started' && roomIsGalah && window.galahGame && typeof window.galahGame.onRoomUpdate === 'function') {
+        window.galahGame.onRoomUpdate(room);
       }
 
       if (room.status === 'finished') {

@@ -279,6 +279,12 @@
     return rtdbRequest('PATCH', `rooms/${encodeURIComponent(cleanPin)}/gameState`, fields);
   }
 
+  async function patchGalahState(pin, fields) {
+    const cleanPin = String(pin || '').trim().toUpperCase();
+    if (!cleanPin) return;
+    return rtdbRequest('PATCH', `rooms/${encodeURIComponent(cleanPin)}/galahState`, fields);
+  }
+
   async function patchAnyPlayer(pin, playerId, fields) {
     const cleanPin = String(pin || '').trim().toUpperCase();
     if (!cleanPin || !playerId) return;
@@ -306,6 +312,7 @@
     createOrUpdateHostRoom,
     patchRoom,
     patchGameState,
+    patchGalahState,
     patchAnyPlayer,
     setSawahOwner,
     endRoomKeepalive,

@@ -1,14 +1,9 @@
 // =========================================================================
 // MEKANIK GAME GALAH ASIN (GOBAK SODOR) — HALAMAN 3 (#scene-3)
-// - 2 Sesi Game: Sesi 1 (Penyerang vs Bertahan) -> Sesi 2 (Tukar Peran) -> Podium MVP
-// - 3 Pemicu Pergantian/Akhir Sesi:
-//   1. Semua penyerang tertangkap habis (yang tertangkap masuk Mode Spectate)
-//   2. Semua penyerang masuk garis finish (yang finish masuk Mode Spectate)
-//   3. Durasi per sesi yang diatur Host di awal room habis
-// - 2 Jenis Poin Tim (Penyerang & Bertahan) + Poin Individu (Survival +100/5d, Finish +150, Tangkap +100)
-// - Kuis HANYA muncul saat pemain Tim Penyerang tertangkap:
-//   * Benar -> Power-Up Skill (Perisai Bambu / Langkah Kilat / Jurus Halimun)
-//   * Salah -> Minus point (-100 PTS)
+// - Mendukung Multiplayer Real-Time (0 Bot dalam Room Host, Tim Genap 50:50)
+//   serta Mode Simulasi Lokal (AI) saat latihan offline
+// - Mendukung Pengaturan Jumlah Ronde dari Host (1 / 2 / 3 Ronde = 2 / 4 / 6 Sesi)
+// - Mode Spectate saat tertangkap / finish, Power-Up Skill saat jawab kuis benar
 // =========================================================================
 (function () {
   const X_LINES = [29.9, 48.34, 66.75, 85.16];
@@ -19,7 +14,7 @@
   const START_X_MAX = 28.8;
   const BALIK_X_MIN = 85.8;
 
-  const TOTAL_SESSIONS = 2;
+  const DEFAULT_ROUNDS = 2;
   const DEFAULT_SESSION_SEC = 60;
   const SURVIVAL_TICK_MS = 5000;
   const SURVIVAL_POINTS = 100;
@@ -101,37 +96,39 @@
   };
 
   let active = false;
+  let isMultiplayer = false;
+  let myPid = 'player';
+  let myTeam = 'A'; // 'A' | 'B'
   let phase = 'idle'; // idle | playing | transition | quiz
-  let sessionNum = 1; // 1 | 2
+  let sessionNum = 1;
+  let totalSessions = DEFAULT_ROUNDS * 2;
   let role = 'penyerang'; // penyerang | penjaga
-  let playerStatus = 'active'; // active | caught | finished (saat penyerang)
+  let playerStatus = 'active'; // active | caught | finished
   let asinCount = 0;
 
-  // Dua jenis poin tim (bersifat untuk seluruh tim)
   let teamAttackerScore = 0;
   let teamDefenderScore = 0;
+  let teamAScore = 0;
+  let teamBScore = 0;
 
-  // Poin individu pemain & tiap AI (untuk MVP / Leaderboard)
   let individualScore = 0;
-  let aiRosterScores = {}; // key -> { name, avatar, score, teamTag }
+  let aiRosterScores = {};
 
   let answeredCount = 0;
   let correctCount = 0;
   let matchStartAt = 0;
 
-  // Timer Sesi dari Host & Survival Tick
   let sessionEndAt = 0;
   let quizPausedAt = 0;
   let nextSurvivalTickAt = 0;
 
-  // Power-Up / Skill state
   let ownedSkill = null;
   let shieldArmed = false;
   let speedBoostUntil = 0;
   let ghostUntil = 0;
   let skillGrantCursor = 0;
 
-  let attackerLeg = 'goingOut'; // goingOut | returning
+  let attackerLeg = 'goingOut';
   let graceUntil = 0;
   let actionActiveUntil = 0;
   let actionCooldownUntil = 0;
@@ -140,6 +137,10 @@
   let playerUnit = null;
   let guardUnits = [];
   let attackerUnits = [];
+  let remoteUnits = new Map(); // pid -> unit (Multiplayer real players ONLY)
+  let lastPosSyncAt = 0;
+  let coordinatorSentSession = 0;
+
   let usedQuestionIds = [];
   let rafId = null;
   let lastFrameTs = null;
@@ -171,6 +172,15 @@
     return Math.max(min, Math.min(max, val));
   }
 
+  function getTotalSessions() {
+    if (isMultiplayer && window.activeRoomData && window.activeRoomData.galahState && Number(window.activeRoomData.galahState.totalSessions) >= 2) {
+      return Number(window.activeRoomData.galahState.totalSessions);
+    }
+    const setupCfg = (window.activeRoomData && window.activeRoomData.setup) || (typeof hostSetupState !== 'undefined' ? hostSetupState : null);
+    const rounds = setupCfg ? Number(setupCfg.galahRounds) : DEFAULT_ROUNDS;
+    return Math.max(1, rounds || DEFAULT_ROUNDS) * 2;
+  }
+
   function getSessionDurationMs() {
     const setupCfg = (window.activeRoomData && window.activeRoomData.setup) || (typeof hostSetupState !== 'undefined' ? hostSetupState : null);
     const sec = setupCfg ? Number(setupCfg.galahSessionTime) : 0;
@@ -182,6 +192,10 @@
     const setupCfg = (window.activeRoomData && window.activeRoomData.setup) || (typeof hostSetupState !== 'undefined' ? hostSetupState : null);
     if (window.hasActiveHostSession && setupCfg && setupCfg.timeLimit !== 'SOAL') {
       const sec = Number(setupCfg.timeLimit);
+      if (sec > 0) return sec * 1000;
+    }
+    if (window.activeRoomData && window.activeRoomData.setup && window.activeRoomData.setup.timeLimit !== 'SOAL') {
+      const sec = Number(window.activeRoomData.setup.timeLimit);
       if (sec > 0) return sec * 1000;
     }
     return QUIZ_TIME_DEFAULT_MS;
@@ -216,6 +230,12 @@
   function countActiveAttackers() {
     let count = 0;
     if (role === 'penyerang' && playerStatus === 'active') count++;
+    if (isMultiplayer) {
+      remoteUnits.forEach((u) => {
+        if (u.teamRole === 'penyerang' && u.status === 'active') count++;
+      });
+      return count;
+    }
     for (let i = 0; i < attackerUnits.length; i++) {
       if (attackerUnits[i].status === 'active') count++;
     }
@@ -223,6 +243,13 @@
   }
 
   function getTotalAttackerCount() {
+    if (isMultiplayer) {
+      let total = role === 'penyerang' ? 1 : 0;
+      remoteUnits.forEach((u) => {
+        if (u.teamRole === 'penyerang') total++;
+      });
+      return Math.max(1, total);
+    }
     return (role === 'penyerang' ? 1 : 0) + attackerUnits.length;
   }
 
@@ -230,9 +257,9 @@
     return role === 'penyerang' && playerStatus !== 'active';
   }
 
-  function syncPlayerProgressToRoom(finished = false) {
+  function syncPlayerProgressToRoom(finished = false, extraFields = {}) {
     if (!window.firebaseClient || !window.activePlayerRoomPin) return;
-    window.firebaseClient.updatePlayerProgress(window.activePlayerRoomPin, {
+    const payload = Object.assign({
       score: Math.max(0, individualScore),
       individualScore,
       teamAttackerScore,
@@ -242,7 +269,36 @@
       correctCount,
       answeredCount,
       finished
-    }).catch(() => {});
+    }, extraFields || {});
+    if (isMultiplayer && playerUnit) {
+      payload.galahX = Number(playerUnit.x.toFixed(2));
+      payload.galahY = Number(playerUnit.y.toFixed(2));
+      payload.galahFacingRight = Boolean(playerUnit.facingRight);
+      payload.galahFacingDir = playerUnit.facingDir || 'side';
+      payload.galahStatus = playerStatus;
+      payload.galahLeg = attackerLeg;
+      payload.galahShield = Boolean(shieldArmed);
+      payload.galahGhost = Date.now() < ghostUntil;
+      payload.galahSpeed = Date.now() < speedBoostUntil;
+      payload.galahSergapUntil = role === 'penjaga' ? actionActiveUntil : 0;
+    }
+    window.firebaseClient.updatePlayerProgress(window.activePlayerRoomPin, payload).catch(() => {});
+  }
+
+  function adjustMultiplayerTeamScore(scoreTeamRole, delta) {
+    if (!isMultiplayer || !window.firebaseClient || !window.activePlayerRoomPin) return;
+    const gs = (window.activeRoomData && window.activeRoomData.galahState) || {};
+    const teamAIsAttacking = gs.teamAAttacking !== false;
+    const isTeamA = (scoreTeamRole === 'penyerang') ? teamAIsAttacking : !teamAIsAttacking;
+    if (isTeamA) {
+      teamAScore += delta;
+      window.firebaseClient.patchGalahState(window.activePlayerRoomPin, { teamAScore }).catch(() => {});
+    } else {
+      teamBScore += delta;
+      window.firebaseClient.patchGalahState(window.activePlayerRoomPin, { teamBScore }).catch(() => {});
+    }
+    if (scoreTeamRole === 'penyerang') teamAttackerScore += delta;
+    else teamDefenderScore += delta;
   }
 
   function showHudMsg(text, tone = '') {
@@ -256,19 +312,31 @@
     const spectating = isSpectating();
 
     if (rolePillEl) {
-      rolePillEl.textContent = isAtt ? 'PENYERANG' : 'BERTAHAN';
+      rolePillEl.textContent = isMultiplayer
+        ? `TIM ${myTeam} • ${isAtt ? 'PENYERANG' : 'BERTAHAN'}`
+        : (isAtt ? 'PENYERANG' : 'BERTAHAN');
       rolePillEl.classList.toggle('is-attacker', isAtt);
       rolePillEl.classList.toggle('is-defender', !isAtt);
     }
 
     if (attackScorePillEl) {
-      attackScorePillEl.textContent = `⚔️ Penyerang: ${teamAttackerScore}`;
-      attackScorePillEl.classList.toggle('is-active-team', isAtt);
+      if (isMultiplayer) {
+        attackScorePillEl.textContent = `Tim A: ${teamAScore}`;
+        attackScorePillEl.classList.toggle('is-active-team', myTeam === 'A');
+      } else {
+        attackScorePillEl.textContent = `⚔️ Penyerang: ${teamAttackerScore}`;
+        attackScorePillEl.classList.toggle('is-active-team', isAtt);
+      }
     }
 
     if (defendScorePillEl) {
-      defendScorePillEl.textContent = `🛡️ Bertahan: ${teamDefenderScore}`;
-      defendScorePillEl.classList.toggle('is-active-team', !isAtt);
+      if (isMultiplayer) {
+        defendScorePillEl.textContent = `Tim B: ${teamBScore}`;
+        defendScorePillEl.classList.toggle('is-active-team', myTeam === 'B');
+      } else {
+        defendScorePillEl.textContent = `🛡️ Bertahan: ${teamDefenderScore}`;
+        defendScorePillEl.classList.toggle('is-active-team', !isAtt);
+      }
     }
 
     if (myScorePillEl) {
@@ -278,7 +346,9 @@
     if (hudStatsEl) {
       const alive = countActiveAttackers();
       const totalAtt = getTotalAttackerCount();
-      hudStatsEl.textContent = `Sesi: ${sessionNum}/${TOTAL_SESSIONS} • Aktif: ${alive}/${totalAtt}`;
+      const totalRounds = Math.max(1, Math.ceil(totalSessions / 2));
+      const curRound = Math.min(totalRounds, Math.ceil(sessionNum / 2));
+      hudStatsEl.textContent = `Ronde ${curRound}/${totalRounds} (Sesi ${sessionNum}/${totalSessions}) • Aktif: ${alive}/${totalAtt}`;
     }
 
     if (timerPillEl) {
@@ -350,10 +420,15 @@
       mgSkillBtn.style.display = (!spectating && hasSkillReady()) ? 'inline-flex' : 'none';
     }
 
+    // Di mode multiplayer, jangan izinkan lompat Podium prematur sebelum ronde selesai bersama
     if (finishBtn) {
-      finishBtn.style.display = (sessionNum > 1 || individualScore !== 0 || teamAttackerScore !== 0 || teamDefenderScore !== 0) && phase === 'playing'
-        ? 'inline-flex'
-        : 'none';
+      if (isMultiplayer) {
+        finishBtn.style.display = 'none';
+      } else {
+        finishBtn.style.display = (sessionNum > 1 || individualScore !== 0 || teamAttackerScore !== 0 || teamDefenderScore !== 0) && phase === 'playing'
+          ? 'inline-flex'
+          : 'none';
+      }
     }
 
     if (zoneStartEl && zoneBalikEl) {
@@ -439,13 +514,18 @@
       walkIndex: 0,
       walkTimer: 0,
       nextDustAt: 0,
-      status: 'active', // active | caught | finished
+      status: 'active',
+      teamRole: 'penyerang',
       nextSurvivalAt: 0,
       leg: 'goingOut',
       patrolDir: 1,
       laneY: y,
       lineType: 'vert',
-      lineIndex: 0
+      lineIndex: 0,
+      sergapUntil: 0,
+      isShielded: false,
+      isGhost: false,
+      isSpeed: false
     };
     renderUnitDom(unit, false, performance.now());
     return unit;
@@ -476,6 +556,10 @@
       unit.el.classList.toggle('is-shielded', shieldArmed && playerStatus === 'active');
       unit.el.classList.toggle('is-speed', now < speedBoostUntil && playerStatus === 'active');
       unit.el.classList.toggle('is-ghost', now < ghostUntil && playerStatus === 'active');
+    } else if (unit.el.classList.contains('is-remote')) {
+      unit.el.classList.toggle('is-shielded', Boolean(unit.isShielded) && unit.status === 'active');
+      unit.el.classList.toggle('is-speed', Boolean(unit.isSpeed) && unit.status === 'active');
+      unit.el.classList.toggle('is-ghost', Boolean(unit.isGhost) && unit.status === 'active');
     }
 
     const set = unit.spriteSet;
@@ -526,9 +610,118 @@
     playerUnit = null;
     guardUnits = [];
     attackerUnits = [];
+    remoteUnits.clear();
+  }
+
+  function setupMultiplayerEntities(gs, room) {
+    clearEntities();
+    const myKey = typeof currentSelectedImg !== 'undefined' ? currentSelectedImg : ALL_CHAR_KEYS[0];
+    const myName = (typeof playerName !== 'undefined' && playerName && playerName !== 'Player')
+      ? `${playerName} (Anda)`
+      : 'Anda';
+
+    const teamAIds = Array.isArray(gs.teamAIds) ? gs.teamAIds : [];
+    const teamBIds = Array.isArray(gs.teamBIds) ? gs.teamBIds : [];
+    myTeam = teamBIds.includes(myPid) ? 'B' : 'A';
+    const teamAAttacking = gs.teamAAttacking !== false;
+    role = (myTeam === 'A' ? teamAAttacking : !teamAAttacking) ? 'penyerang' : 'penjaga';
+
+    const playersMap = (room && room.players) || {};
+    const attackingIds = teamAAttacking ? teamAIds : teamBIds;
+    const defendingIds = teamAAttacking ? teamBIds : teamAIds;
+
+    const myAttackSeat = Math.max(0, attackingIds.indexOf(myPid));
+    const myDefendSeat = Math.max(0, defendingIds.indexOf(myPid));
+    const attStartY = [34.0, 53.5, 70.0, 42.0, 63.0, 28.0, 77.0];
+
+    const now = Date.now();
+    clickTarget = null;
+    graceUntil = now + SPAWN_GRACE_MS;
+    sessionEndAt = (Number(gs.sessionEndAt) > now + 3000) ? Number(gs.sessionEndAt) : (now + getSessionDurationMs());
+    quizPausedAt = 0;
+    nextSurvivalTickAt = now + SURVIVAL_TICK_MS;
+    actionActiveUntil = 0;
+    actionCooldownUntil = 0;
+    playerStatus = 'active';
+    attackerLeg = 'goingOut';
+
+    // Buat unit pemain lokal
+    if (role === 'penyerang') {
+      playerUnit = createUnit({
+        id: myPid,
+        name: myName,
+        spriteKey: myKey,
+        roleClass: 'is-player',
+        x: 21.0 + (myAttackSeat % 2) * 2.5,
+        y: attStartY[myAttackSeat % attStartY.length],
+        facingRight: true
+      });
+    } else {
+      const startLineX = X_LINES[myDefendSeat % X_LINES.length];
+      playerUnit = createUnit({
+        id: myPid,
+        name: `${myName} [Jaga]`,
+        spriteKey: myKey,
+        roleClass: 'is-player',
+        x: startLineX,
+        y: Y_MID,
+        facingRight: false
+      });
+    }
+
+    // Buat unit pemain ASLI lain di room (TANPA BOT!)
+    const allIds = [...attackingIds, ...defendingIds];
+    allIds.forEach((pid) => {
+      if (pid === myPid) return;
+      const p = playersMap[pid];
+      if (!p) return;
+      const isAtt = attackingIds.includes(pid);
+      const seatIdx = isAtt ? Math.max(0, attackingIds.indexOf(pid)) : Math.max(0, defendingIds.indexOf(pid));
+      const startX = isAtt ? (21.0 + (seatIdx % 2) * 2.5) : X_LINES[seatIdx % X_LINES.length];
+      const startY = isAtt ? attStartY[seatIdx % attStartY.length] : Y_MID;
+
+      const u = createUnit({
+        id: pid,
+        name: p.name || 'Pemain',
+        spriteKey: p.avatar || ALL_CHAR_KEYS[0],
+        roleClass: (role === (isAtt ? 'penyerang' : 'penjaga')) ? 'is-ally' : 'is-guard',
+        x: (typeof p.galahX === 'number') ? p.galahX : startX,
+        y: (typeof p.galahY === 'number') ? p.galahY : startY,
+        facingRight: p.galahFacingRight !== undefined ? Boolean(p.galahFacingRight) : isAtt
+      });
+      u.el.classList.add('is-remote');
+      u.teamRole = isAtt ? 'penyerang' : 'penjaga';
+      u.status = p.galahStatus || 'active';
+      u.isShielded = Boolean(p.galahShield);
+      u.isGhost = Boolean(p.galahGhost);
+      u.isSpeed = Boolean(p.galahSpeed);
+      u.sergapUntil = Number(p.galahSergapUntil) || 0;
+      remoteUnits.set(pid, u);
+    });
+
+    if (role === 'penyerang') {
+      if (ownedSkill && ownedSkill.id === 'shield' && !shieldArmed) {
+        shieldArmed = true;
+        ownedSkill = null;
+        showHudMsg(`Ronde ${Math.ceil(sessionNum / 2)} (Tim ${myTeam} Menyerang): 🛡️ Perisai aktif! Terobos lawan!`, 'gold');
+      } else {
+        showHudMsg(`Ronde ${Math.ceil(sessionNum / 2)} (Tim ${myTeam} Menyerang): Terobos ke Zona Balik kanan lalu ke Start!`, 'gold');
+      }
+    } else {
+      showHudMsg(`Ronde ${Math.ceil(sessionNum / 2)} (Tim ${myTeam} Bertahan): Jaga garis & tangkap pemain Tim ${myTeam === 'A' ? 'B' : 'A'} dengan Spasi!`, 'warn');
+    }
+
+    syncPlayerProgressToRoom(false);
+    updateHudUI(now);
   }
 
   function setupSessionEntities() {
+    if (isMultiplayer && window.activeRoomData && window.activeRoomData.galahState) {
+      setupMultiplayerEntities(window.activeRoomData.galahState, window.activeRoomData);
+      return;
+    }
+
+    // Mode Simulasi Lokal (Offline AI)
     clearEntities();
     const myKey = typeof currentSelectedImg !== 'undefined' ? currentSelectedImg : ALL_CHAR_KEYS[0];
     const myName = (typeof playerName !== 'undefined' && playerName && playerName !== 'Player')
@@ -609,9 +802,9 @@
       if (ownedSkill && ownedSkill.id === 'shield' && !shieldArmed) {
         shieldArmed = true;
         ownedSkill = null;
-        showHudMsg(`Sesi ${sessionNum}/${TOTAL_SESSIONS} (Menyerang): 🛡️ Perisai aktif! Terobos Zona Balik lalu ke Start!`, 'gold');
+        showHudMsg(`Sesi ${sessionNum}/${totalSessions} (Menyerang): 🛡️ Perisai aktif! Terobos Zona Balik lalu ke Start!`, 'gold');
       } else {
-        showHudMsg(`Sesi ${sessionNum}/${TOTAL_SESSIONS} (Menyerang): Terobos ke Zona Balik kanan lalu kembali ke Start!`, 'gold');
+        showHudMsg(`Sesi ${sessionNum}/${totalSessions} (Menyerang): Terobos ke Zona Balik kanan lalu kembali ke Start!`, 'gold');
       }
     } else {
       playerUnit = createUnit({
@@ -667,7 +860,7 @@
         attackerUnits.push(att);
       }
 
-      showHudMsg(`Sesi ${sessionNum}/${TOTAL_SESSIONS} (Tukar Peran - Bertahan): Tangkap seluruh penerobos dengan Spasi!`, 'warn');
+      showHudMsg(`Sesi ${sessionNum}/${totalSessions} (Tukar Peran - Bertahan): Tangkap seluruh penerobos dengan Spasi!`, 'warn');
     }
 
     updateHudUI(now);
@@ -826,6 +1019,7 @@
   }
 
   function stepGuardsAI(dt, now, nowPerf) {
+    if (isMultiplayer) return;
     const speed = role === 'penyerang' ? 17.5 : 15.0;
 
     guardUnits.forEach((g) => {
@@ -902,6 +1096,7 @@
   }
 
   function stepAttackersAI(dt, now, nowPerf) {
+    if (isMultiplayer) return;
     const speed = role === 'penjaga' ? 16.0 : 14.5;
     attackerUnits.forEach((att, idx) => {
       if (att.status !== 'active') {
@@ -1013,6 +1208,53 @@
   function checkCollisions(now) {
     if (phase !== 'playing' || !playerUnit) return;
 
+    if (isMultiplayer) {
+      if (role === 'penyerang' && playerStatus === 'active') {
+        if (attackerLeg === 'goingOut' && playerUnit.x >= BALIK_X_MIN) {
+          attackerLeg = 'returning';
+          graceUntil = Math.max(graceUntil, now + 750);
+          adjustMultiplayerTeamScore('penyerang', 100);
+          syncPlayerProgressToRoom(false);
+          initAudio();
+          playSuccessChime();
+          burstParticles(playerUnit.x, playerUnit.y - 3, ['#ffd84d', '#ffffff', '#52d669']);
+          showHudMsg('GARIS BALIK TERCAPAI! Tim +100 PTS • Kembali ke Start!', 'ok');
+          updateHudUI(now);
+          return;
+        }
+
+        if (attackerLeg === 'returning' && playerUnit.x <= START_X_MAX) {
+          onPlayerFinished();
+          return;
+        }
+
+        if (now >= graceUntil && now >= ghostUntil) {
+          for (const g of remoteUnits.values()) {
+            if (g.teamRole !== 'penjaga') continue;
+            const reach = (g.sergapUntil && now < g.sergapUntil) ? TAG_RADIUS_SERGAP : TAG_RADIUS_BASE;
+            if (Math.hypot(playerUnit.x - g.x, playerUnit.y - g.y) < reach) {
+              if (shieldArmed) {
+                shieldArmed = false;
+                graceUntil = now + 1600;
+                initAudio();
+                playSuccessChime();
+                burstParticles(playerUnit.x, playerUnit.y - 3, ['#52d669', '#ffffff', '#ffd84d']);
+                showHudMsg('🛡️ Perisai Bambu menahan tangkapan!', 'ok');
+                syncPlayerProgressToRoom(false);
+                updateHudUI(now);
+                return;
+              }
+              onPlayerTagged(g);
+              return;
+            }
+          }
+        }
+      }
+      checkSessionEndTriggers(now);
+      return;
+    }
+
+    // Mode Offline AI
     if (role === 'penyerang') {
       if (playerStatus === 'active') {
         if (attackerLeg === 'goingOut' && playerUnit.x >= BALIK_X_MIN) {
@@ -1034,7 +1276,6 @@
         }
       }
 
-      // Cek rekan AI penyerang tertangkap penjaga AI -> masuk Mode Spectate
       for (let i = 0; i < attackerUnits.length; i++) {
         const ally = attackerUnits[i];
         if (ally.status !== 'active') continue;
@@ -1047,7 +1288,6 @@
         }
       }
 
-      // Cek pemain utama tertangkap penjaga AI
       if (playerStatus === 'active' && now >= graceUntil && now >= ghostUntil) {
         for (let j = 0; j < guardUnits.length; j++) {
           const g = guardUnits[j];
@@ -1062,13 +1302,12 @@
               updateHudUI(now);
               return;
             }
-            onPlayerTagged();
+            onPlayerTagged(g);
             return;
           }
         }
       }
     } else {
-      // Peran BERTAHAN: menangkap penyerang lawan -> LANGSUNG poin individu (+100) & tim (+150), TANPA kuis!
       if (now >= graceUntil) {
         const reach = now < actionActiveUntil ? TAG_RADIUS_SERGAP : TAG_RADIUS_BASE + 0.5;
         for (let i = 0; i < attackerUnits.length; i++) {
@@ -1081,7 +1320,6 @@
         }
       }
 
-      // Rekan AI penjaga menangkap penyerang lawan
       for (let i = 0; i < attackerUnits.length; i++) {
         const att = attackerUnits[i];
         if (att.status !== 'active') continue;
@@ -1098,6 +1336,40 @@
     checkSessionEndTriggers(now);
   }
 
+  function tryCoordinatorAdvanceMultiplayerSession(reason) {
+    if (!isMultiplayer || !window.firebaseClient || !window.activePlayerRoomPin || !window.activeRoomData || !window.activeRoomData.galahState) return;
+    const gs = window.activeRoomData.galahState;
+    const primaryLeader = (Array.isArray(gs.teamAIds) && gs.teamAIds[0]) || myPid;
+    const backupLeader = (Array.isArray(gs.teamBIds) && gs.teamBIds[0]) || primaryLeader;
+    const isTimedFallback = reason === 'timeout' && Date.now() >= sessionEndAt + 3500;
+    if (myPid !== primaryLeader && !(isTimedFallback && myPid === backupLeader)) return;
+    if (coordinatorSentSession >= sessionNum) return;
+    coordinatorSentSession = sessionNum;
+
+    if (sessionNum < totalSessions) {
+      const nextSession = sessionNum + 1;
+      const nextEndAt = Date.now() + 1900 + getSessionDurationMs();
+      const playersMap = window.activeRoomData.players || {};
+      Object.keys(playersMap).forEach((pid) => {
+        window.firebaseClient.patchAnyPlayer(window.activePlayerRoomPin, pid, {
+          galahStatus: 'active',
+          galahLeg: 'goingOut'
+        }).catch(() => {});
+      });
+      window.firebaseClient.patchGalahState(window.activePlayerRoomPin, {
+        sessionNum: nextSession,
+        teamAAttacking: !gs.teamAAttacking,
+        sessionEndAt: nextEndAt,
+        lastReason: reason
+      }).catch(() => {});
+    } else {
+      window.firebaseClient.patchRoom(window.activePlayerRoomPin, {
+        status: 'finished',
+        endedAt: Date.now()
+      }).catch(() => {});
+    }
+  }
+
   function checkSessionEndTriggers(now) {
     if (phase !== 'playing') return;
 
@@ -1105,15 +1377,29 @@
     if (remaining === 0) {
       let allFinished = true;
       if (role === 'penyerang' && playerStatus !== 'finished') allFinished = false;
-      for (let i = 0; i < attackerUnits.length; i++) {
-        if (attackerUnits[i].status !== 'finished') allFinished = false;
+      if (isMultiplayer) {
+        remoteUnits.forEach((u) => {
+          if (u.teamRole === 'penyerang' && u.status !== 'finished') allFinished = false;
+        });
+      } else {
+        for (let i = 0; i < attackerUnits.length; i++) {
+          if (attackerUnits[i].status !== 'finished') allFinished = false;
+        }
       }
-      endSession(allFinished ? 'all_finished' : 'all_caught');
+      if (isMultiplayer) {
+        tryCoordinatorAdvanceMultiplayerSession(allFinished ? 'all_finished' : 'all_caught');
+      } else {
+        endSession(allFinished ? 'all_finished' : 'all_caught');
+      }
       return;
     }
 
     if (now >= sessionEndAt) {
-      endSession('timeout');
+      if (isMultiplayer) {
+        tryCoordinatorAdvanceMultiplayerSession('timeout');
+      } else {
+        endSession('timeout');
+      }
     }
   }
 
@@ -1122,7 +1408,11 @@
     playerStatus = 'finished';
     asinCount++;
     individualScore += 150;
-    teamAttackerScore += 250;
+    if (isMultiplayer) {
+      adjustMultiplayerTeamScore('penyerang', 250);
+    } else {
+      teamAttackerScore += 250;
+    }
     syncPlayerProgressToRoom(false);
     initAudio();
     playFanfare();
@@ -1134,19 +1424,29 @@
 
     const remaining = countActiveAttackers();
     if (remaining > 0) {
-      showHudMsg(`FINISH! +150 Poin Anda & +250 Tim Penyerang! Mode Spectate (${remaining} rekan tersisa)`, 'ok');
+      showHudMsg(`FINISH! +150 Poin Anda & +250 Tim! Mode Spectate (${remaining} rekan tersisa)`, 'ok');
       updateHudUI();
     } else {
-      showHudMsg('SEMUA PENYERANG MASUK GARIS FINISH! (+150 Poin Anda & +250 Tim)', 'ok');
+      showHudMsg('SEMUA PENYERANG MASUK GARIS FINISH! (+150 Poin & +250 Tim)', 'ok');
       updateHudUI();
       checkSessionEndTriggers(Date.now());
     }
   }
 
-  // Tertangkap saat menjadi Penyerang -> Tim Bertahan dapat poin, lalu muncul SOAL KUIS untuk pemain!
-  function onPlayerTagged() {
+  function onPlayerTagged(catcherUnit = null) {
     phase = 'transition';
-    teamDefenderScore += 100;
+    playerStatus = 'caught';
+    if (isMultiplayer) {
+      adjustMultiplayerTeamScore('penjaga', 100);
+      if (catcherUnit && window.firebaseClient && window.activePlayerRoomPin && window.activeRoomData && window.activeRoomData.players && window.activeRoomData.players[catcherUnit.id]) {
+        const prev = Number(window.activeRoomData.players[catcherUnit.id].score) || 0;
+        window.firebaseClient.patchAnyPlayer(window.activePlayerRoomPin, catcherUnit.id, {
+          score: prev + 100
+        }).catch(() => {});
+      }
+    } else {
+      teamDefenderScore += 100;
+    }
     syncPlayerProgressToRoom(false);
     initAudio();
     playErrorBuzz();
@@ -1159,7 +1459,8 @@
     if (playerUnit && playerUnit.el) {
       playerUnit.el.classList.add('is-hurt');
     }
-    showHudMsg('TERTANGKAP! Jawab soal: Benar = Power-Up Skill, Salah = Minus Poin!', 'warn');
+    const catcherName = catcherUnit && catcherUnit.name ? ` oleh ${catcherUnit.name}` : '';
+    showHudMsg(`TERTANGKAP${catcherName}! Jawab soal: Benar = Skill, Salah = -100 Poin!`, 'warn');
     updateHudUI();
 
     addTimer(() => {
@@ -1175,7 +1476,6 @@
     return ownedSkill;
   }
 
-  // Soal kuis HANYA dipanggil saat pemain di Tim Penyerang tertangkap
   function triggerTaggedQuiz() {
     if (!active) return;
     phase = 'quiz';
@@ -1197,7 +1497,7 @@
 
     openQuestionScreen({
       questionData: q,
-      tileLabel: `Tertangkap Penjaga • Sesi ${sessionNum}/${TOTAL_SESSIONS}`,
+      tileLabel: `Tertangkap Penjaga • Sesi ${sessionNum}/${totalSessions}`,
       continueLabel: 'Kembali ke Arena ▸',
       hideCloseBtn: true,
       timeLimitMs: getBaseQuizTimeMs(),
@@ -1213,7 +1513,11 @@
           correctCount++;
           grantedSkill = grantNextSkill();
         } else {
-          teamAttackerScore -= PENALTY_WRONG_ANSWER;
+          if (isMultiplayer) {
+            adjustMultiplayerTeamScore('penyerang', -PENALTY_WRONG_ANSWER);
+          } else {
+            teamAttackerScore -= PENALTY_WRONG_ANSWER;
+          }
           individualScore -= PENALTY_WRONG_ANSWER;
         }
         syncPlayerProgressToRoom(false);
@@ -1235,12 +1539,12 @@
   }
 
   function enterSpectateAfterQuiz(res) {
-    if (quizPausedAt > 0) {
+    if (!isMultiplayer && quizPausedAt > 0) {
       const pausedDur = Math.max(0, Date.now() - quizPausedAt);
       sessionEndAt += pausedDur;
       nextSurvivalTickAt += pausedDur;
-      quizPausedAt = 0;
     }
+    quizPausedAt = 0;
 
     playerStatus = 'caught';
     if (playerUnit) {
@@ -1252,6 +1556,7 @@
       setUnitSpectateVisual(playerUnit, 'SPECTATE');
       renderUnitDom(playerUnit, false, performance.now());
     }
+    syncPlayerProgressToRoom(false);
 
     const remaining = countActiveAttackers();
     if (res.isCorrect && res.grantedSkill) {
@@ -1259,7 +1564,7 @@
         showToast(`Power-Up didapat: ${res.grantedSkill.label} — ${res.grantedSkill.desc}`, 'success');
       }
     } else if (typeof showToast === 'function') {
-      showToast(`Salah menjawab! Tim Penyerang & Poin Anda -${PENALTY_WRONG_ANSWER} PTS`, 'warning');
+      showToast(`Salah menjawab! Tim & Poin Anda -${PENALTY_WRONG_ANSWER} PTS`, 'warning');
     }
 
     if (remaining > 0) {
@@ -1273,7 +1578,11 @@
       updateHudUI();
     } else {
       phase = 'playing';
-      endSession('all_caught');
+      if (isMultiplayer) {
+        tryCoordinatorAdvanceMultiplayerSession('all_caught');
+      } else {
+        endSession('all_caught');
+      }
     }
   }
 
@@ -1290,12 +1599,12 @@
     initAudio();
     playFanfare();
 
-    if (sessionNum < TOTAL_SESSIONS) {
-      showHudMsg(`${reasonText} Bersiap Sesi 2: TUKAR TIM!`, 'gold');
+    if (sessionNum < totalSessions) {
+      showHudMsg(`${reasonText} Bersiap Sesi ${sessionNum + 1}: TUKAR TIM!`, 'gold');
       updateHudUI();
       addTimer(() => {
         if (!active) return;
-        sessionNum = 2;
+        sessionNum++;
         role = role === 'penyerang' ? 'penjaga' : 'penyerang';
         phase = 'playing';
         setupSessionEntities();
@@ -1308,6 +1617,56 @@
         finishToPodium();
       }, 1700);
     }
+  }
+
+  // ---- REAL-TIME MULTIPLAYER SYNC FROM FIREBASE ----
+  function onRoomUpdate(room) {
+    if (!active || !isMultiplayer || !room || !room.galahState) return;
+    const gs = room.galahState;
+
+    teamAScore = Number(gs.teamAScore) || 0;
+    teamBScore = Number(gs.teamBScore) || 0;
+    totalSessions = Number(gs.totalSessions) || totalSessions;
+    if (Number(gs.sessionEndAt) > 0) sessionEndAt = Number(gs.sessionEndAt);
+
+    const playersMap = room.players || {};
+    remoteUnits.forEach((u, pid) => {
+      const rp = playersMap[pid];
+      if (!rp) return;
+      const oldX = u.x;
+      const oldY = u.y;
+      if (typeof rp.galahX === 'number') u.x = rp.galahX;
+      if (typeof rp.galahY === 'number') u.y = rp.galahY;
+      if (rp.galahFacingRight !== undefined) u.facingRight = Boolean(rp.galahFacingRight);
+      if (rp.galahFacingDir) u.facingDir = rp.galahFacingDir;
+      u.isShielded = Boolean(rp.galahShield);
+      u.isGhost = Boolean(rp.galahGhost);
+      u.isSpeed = Boolean(rp.galahSpeed);
+      u.sergapUntil = Number(rp.galahSergapUntil) || 0;
+
+      const newStatus = rp.galahStatus || 'active';
+      if (newStatus !== u.status) {
+        u.status = newStatus;
+        if (newStatus === 'caught') setUnitSpectateVisual(u, 'SPECTATE');
+        else if (newStatus === 'finished') setUnitSpectateVisual(u, 'FINISH');
+      }
+      const moved = Math.hypot(u.x - oldX, u.y - oldY) > 0.08;
+      renderUnitDom(u, moved, performance.now());
+    });
+
+    // Pergantian sesi / tukar peran serentak antar semua pemain
+    const remoteSess = Number(gs.sessionNum) || 1;
+    if (remoteSess > sessionNum && phase !== 'transition') {
+      sessionNum = remoteSess;
+      if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
+      phase = 'playing';
+      initAudio();
+      playFanfare();
+      setupSessionEntities();
+      showToast(`Sesi ${sessionNum}/${totalSessions}: Tukar Peran!`, 'success');
+    }
+
+    updateHudUI(Date.now());
   }
 
   function triggerAction() {
@@ -1333,6 +1692,7 @@
       void playerUnit.el.offsetWidth;
       playerUnit.el.classList.add('is-sergap');
     }
+    syncPlayerProgressToRoom(false);
     updateHudUI(now);
   }
 
@@ -1359,6 +1719,7 @@
       burstParticles(playerUnit.x, playerUnit.y - 3, ['#a29bfe', '#ffffff']);
       showHudMsg('💨 Jurus Halimun aktif selama 3.5 detik! Tembus penjaga!', 'ok');
     }
+    syncPlayerProgressToRoom(false);
     updateHudUI(now);
   }
 
@@ -1388,6 +1749,11 @@
       stepAttackersAI(dt, now, nowPerf);
       checkCollisions(now);
       updateHudUI(now);
+
+      if (isMultiplayer && now - lastPosSyncAt > 140) {
+        lastPosSyncAt = now;
+        syncPlayerProgressToRoom(false);
+      }
     }
 
     rafId = requestAnimationFrame(gameLoop);
@@ -1421,14 +1787,14 @@
         });
         const freshRoom = await window.firebaseClient.fetchRoom(window.activePlayerRoomPin);
         if (freshRoom && freshRoom.players && typeof freshRoom.players === 'object') {
-          const myPid = window.firebaseClient.getPlayerSessionId();
+          const curPid = window.firebaseClient.getPlayerSessionId();
           standings = Object.values(freshRoom.players)
             .filter(Boolean)
             .map((p) => ({
-              name: p.name || 'Player',
-              score: Number(p.score) || 0,
+              name: p.team ? `${p.name || 'Player'} (Tim ${p.team})` : (p.name || 'Player'),
+              score: p.id === curPid ? myFinalScore : (Number(p.score) || 0),
               avatar: p.avatar || 'assets/characters/char_male.png',
-              isMe: p.id === myPid
+              isMe: p.id === curPid
             }))
             .sort((a, b) => b.score - a.score);
         }
@@ -1449,9 +1815,12 @@
     }
 
     if (typeof openPodiumScreen === 'function') {
+      const modeText = isMultiplayer
+        ? `GALAH ASIN • Tim A ${teamAScore} vs Tim B ${teamBScore}`
+        : `GALAH ASIN • Penyerang ${teamAttackerScore} vs Bertahan ${teamDefenderScore}`;
       openPodiumScreen({
-        pin: window.activePlayerRoomPin || (typeof hostSetupState !== 'undefined' && hostSetupState.pin) || '4028-SE',
-        modeLabel: `GALAH ASIN • Penyerang ${teamAttackerScore} vs Bertahan ${teamDefenderScore}`,
+        pin: window.activePlayerRoomPin || (typeof hostSetupState !== 'undefined' && hostSetupState.pin) || '482915',
+        modeLabel: modeText,
         totalQuestions: Math.max(1, answeredCount),
         answeredCount: Math.max(1, answeredCount),
         correctCount,
@@ -1464,13 +1833,21 @@
   function enter() {
     clearAllTimers();
     active = true;
+    isMultiplayer = Boolean(window.firebaseClient && window.activePlayerRoomPin && window.activeRoomData && window.activeRoomData.galahState);
+    myPid = (window.firebaseClient && window.activePlayerRoomPin)
+      ? window.firebaseClient.getPlayerSessionId()
+      : 'player';
+
     phase = 'playing';
     sessionNum = 1;
+    totalSessions = getTotalSessions();
     role = 'penyerang';
     playerStatus = 'active';
     asinCount = 0;
     teamAttackerScore = 0;
     teamDefenderScore = 0;
+    teamAScore = 0;
+    teamBScore = 0;
     individualScore = 0;
     aiRosterScores = {};
     answeredCount = 0;
@@ -1480,6 +1857,7 @@
     speedBoostUntil = 0;
     ghostUntil = 0;
     skillGrantCursor = 0;
+    coordinatorSentSession = 0;
     usedQuestionIds = [];
     matchStartAt = Date.now();
     lastFrameTs = null;
@@ -1488,7 +1866,10 @@
 
     setupSessionEntities();
     if (typeof hintText !== 'undefined' && hintText) {
-      hintText.innerHTML = '<strong>Galah Asin (2 Sesi):</strong> Sesi 1 Menyerang, Sesi 2 Tukar Bertahan! <strong>Spasi</strong> Kecoh/Sergap, <strong>E</strong> Skill!';
+      const rounds = Math.ceil(totalSessions / 2);
+      hintText.innerHTML = isMultiplayer
+        ? `<strong>Galah Asin Multiplayer (${rounds} Ronde • 2 Tim):</strong> Main bersama pemain asli! <strong>Spasi</strong> Kecoh/Sergap, <strong>E</strong> Skill!`
+        : `<strong>Galah Asin (${rounds} Ronde):</strong> Tukar peran tiap ronde! <strong>Spasi</strong> Kecoh/Sergap, <strong>E</strong> Skill!`;
     }
     if (typeof syncMobileGamepadVisibility === 'function') {
       syncMobileGamepadVisibility();
@@ -1500,6 +1881,7 @@
     clearAllTimers();
     if (typeof stopQuestionTimers === 'function') stopQuestionTimers();
     active = false;
+    isMultiplayer = false;
     phase = 'idle';
     ownedSkill = null;
     shieldArmed = false;
@@ -1637,6 +2019,7 @@
   window.galahGame = {
     enter,
     exit,
+    onRoomUpdate,
     isActive: () => active,
     getPhase: () => phase,
     getRole: () => role,

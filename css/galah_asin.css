@@ -1285,6 +1285,10 @@
   color: #dce7ff;
 }
 
+.galah-unit.is-remote {
+  transition: left 0.14s linear, top 0.14s linear;
+}
+
 .galah-my-pill {
   padding: 3px 10px;
   border-radius: 999px;

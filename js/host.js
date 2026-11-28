@@ -133,6 +133,7 @@ let hostSetupState = {
   mode: 'Engklek',
   timeLimit: 'SOAL',
   galahSessionTime: 60,
+  galahRounds: 2,
   streak: true,
   shuffleQ: false,
   shuffleOpts: true,
@@ -1343,6 +1344,14 @@ function renderHostSetup() {
   document.querySelectorAll('#setupGalahSessionPills .setup-opt-pill').forEach((pill) => {
     pill.classList.toggle('active', Number(pill.dataset.session) === galahSec);
   });
+  const galahRounds = Number(hostSetupState.galahRounds) || 2;
+  const galahRoundsReadoutEl = document.getElementById('setupGalahRoundsReadout');
+  if (galahRoundsReadoutEl) {
+    galahRoundsReadoutEl.textContent = `${galahRounds} RONDE (${galahRounds * 2} SESI)`;
+  }
+  document.querySelectorAll('#setupGalahRoundsPills .setup-opt-pill').forEach((pill) => {
+    pill.classList.toggle('active', Number(pill.dataset.rounds) === galahRounds);
+  });
   const streakBtn = document.getElementById('setupStreakToggle');
   streakBtn.classList.toggle('on', hostSetupState.streak);
   streakBtn.setAttribute('aria-pressed', String(hostSetupState.streak));
@@ -1418,6 +1427,7 @@ document.getElementById('setupResetRulesBtn').addEventListener('click', () => {
   hostSetupState.mode = 'Engklek';
   hostSetupState.timeLimit = 'SOAL';
   hostSetupState.galahSessionTime = 60;
+  hostSetupState.galahRounds = 2;
   hostSetupState.streak = true;
   hostSetupState.shuffleQ = false;
   hostSetupState.shuffleOpts = true;
@@ -1455,6 +1465,18 @@ if (setupGalahSessionPills) {
     initAudio();
     playTone(540, 'triangle', 0.04, 0.06);
     hostSetupState.galahSessionTime = Number(pill.dataset.session) || 60;
+    renderHostSetup();
+  });
+}
+
+const setupGalahRoundsPills = document.getElementById('setupGalahRoundsPills');
+if (setupGalahRoundsPills) {
+  setupGalahRoundsPills.addEventListener('click', (e) => {
+    const pill = e.target.closest('.setup-opt-pill');
+    if (!pill) return;
+    initAudio();
+    playTone(540, 'triangle', 0.04, 0.06);
+    hostSetupState.galahRounds = Number(pill.dataset.rounds) || 2;
     renderHostSetup();
   });
 }
@@ -1640,11 +1662,21 @@ function renderHostLobbyPlayers(playersObj) {
   if (waitEl) waitEl.textContent = `${list.length}/30`;
   if (connEl) connEl.textContent = `TERHUBUNG: ${list.length}`;
   if (hintEl) {
+    const isGalahMode = String(hostSetupState.mode || '').toLowerCase().includes('galah');
     if (isStarted) {
       const doneCount = list.filter((p) => p.finished).length;
       hintEl.textContent = list.length > 0 && doneCount === list.length
         ? 'Semua pemain selesai! Klik AKHIRI & PODIUM'
         : `${doneCount}/${list.length} pemain selesai • Live leaderboard aktif`;
+    } else if (isGalahMode) {
+      const rounds = Number(hostSetupState.galahRounds) || 2;
+      if (list.length < 2) {
+        hintEl.textContent = 'Galah Asin butuh minimal 2 pemain (jumlah GENAP)';
+      } else if (list.length % 2 !== 0) {
+        hintEl.textContent = `${list.length} pemain (Ganjil!) • Tambah 1 pemain lagi agar genap (2 tim)`;
+      } else {
+        hintEl.textContent = `${list.length} pemain genap! Siap ${list.length / 2} vs ${list.length / 2} (${rounds} Ronde) • Klik MULAI!`;
+      }
     } else {
       hintEl.textContent = list.length > 0
         ? `${list.length} pemain siap • Klik MULAI untuk memulai!`
@@ -1746,6 +1778,7 @@ async function publishHostRoomToFirebase(preserveExistingRoom = false) {
     setup: {
       timeLimit: hostSetupState.timeLimit,
       galahSessionTime: Number(hostSetupState.galahSessionTime) || 60,
+      galahRounds: Number(hostSetupState.galahRounds) || 2,
       streak: hostSetupState.streak,
       shuffleQ: hostSetupState.shuffleQ,
       shuffleOpts: hostSetupState.shuffleOpts,
@@ -2001,6 +2034,7 @@ if (sceneHost) {
   const hlsTimePills = document.getElementById('hlsTimePills');
   const hlsGalahSessionGroup = document.getElementById('hlsGalahSessionGroup');
   const hlsGalahSessionPills = document.getElementById('hlsGalahSessionPills');
+  const hlsGalahRoundsPills = document.getElementById('hlsGalahRoundsPills');
   const hlsStreakToggle = document.getElementById('hlsStreakToggle');
   const hlsShuffleOptsToggle = document.getElementById('hlsShuffleOptsToggle');
   const hlsMusicToggle = document.getElementById('hlsMusicToggle');
@@ -2031,6 +2065,12 @@ if (sceneHost) {
         btn.disabled = isStarted;
       });
     }
+    if (hlsGalahRoundsPills) {
+      hlsGalahRoundsPills.querySelectorAll('.setup-opt-pill').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.rounds) === (Number(hlsDraft.galahRounds) || 2));
+        btn.disabled = isStarted;
+      });
+    }
     if (hlsStreakToggle) {
       hlsStreakToggle.classList.toggle('on', hlsDraft.streak);
       hlsStreakToggle.setAttribute('aria-pressed', String(hlsDraft.streak));
@@ -2054,6 +2094,7 @@ if (sceneHost) {
       mode: hostSetupState.mode,
       timeLimit: hostSetupState.timeLimit,
       galahSessionTime: Number(hostSetupState.galahSessionTime) || 60,
+      galahRounds: Number(hostSetupState.galahRounds) || 2,
       streak: hostSetupState.streak,
       shuffleOpts: hostSetupState.shuffleOpts,
       lobbyMusic: hostSetupState.lobbyMusic !== false,
@@ -2087,6 +2128,14 @@ if (sceneHost) {
       renderHlsModal();
     });
   }
+  if (hlsGalahRoundsPills) {
+    hlsGalahRoundsPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.setup-opt-pill');
+      if (!btn || btn.disabled || !hlsDraft) return;
+      hlsDraft.galahRounds = Number(btn.dataset.rounds) || 2;
+      renderHlsModal();
+    });
+  }
   [
     [hlsStreakToggle, 'streak'],
     [hlsShuffleOptsToggle, 'shuffleOpts'],
@@ -2117,6 +2166,7 @@ if (sceneHost) {
       hostSetupState.mode = hlsDraft.mode;
       hostSetupState.timeLimit = hlsDraft.timeLimit;
       hostSetupState.galahSessionTime = Number(hlsDraft.galahSessionTime) || 60;
+      hostSetupState.galahRounds = Number(hlsDraft.galahRounds) || 2;
       hostSetupState.streak = hlsDraft.streak;
       hostSetupState.shuffleOpts = hlsDraft.shuffleOpts;
       hostSetupState.lobbyMusic = hlsDraft.lobbyMusic;
@@ -2137,6 +2187,7 @@ if (sceneHost) {
             setup: {
               timeLimit: hostSetupState.timeLimit,
               galahSessionTime: Number(hostSetupState.galahSessionTime) || 60,
+              galahRounds: Number(hostSetupState.galahRounds) || 2,
               streak: hostSetupState.streak,
               shuffleQ: hostSetupState.shuffleQ,
               shuffleOpts: hostSetupState.shuffleOpts,
@@ -2304,6 +2355,14 @@ if (sceneHost) {
       showToast(`Belum ada pemain yang masuk! Bagikan PIN ${hostSetupState.pin} dulu.`, 'warning');
       return;
     }
+
+    const isGalahModeCheck = String(hostSetupState.mode || '').toLowerCase().includes('galah');
+    if (isGalahModeCheck && (activeHostLobbyPlayers.length < 2 || activeHostLobbyPlayers.length % 2 !== 0)) {
+      playErrorBuzz();
+      showToast('Mode Galah Asin hanya bisa dimulai jika jumlah pemain GENAP (min. 2 pemain) agar bisa dibagi 2 tim!', 'warning');
+      return;
+    }
+
     if (window.firebaseClient && hostSetupState.pin) {
       try {
         activeHostRoomStatus = 'started';
@@ -2311,8 +2370,11 @@ if (sceneHost) {
         hostAutoStartRacingSent = false;
         hostMatchStartedAt = Date.now();
         const isGalahMode = String(hostSetupState.mode || '').toLowerCase().includes('galah');
+        const galahSessionSec = Number(hostSetupState.galahSessionTime) || 60;
+        const galahRounds = Number(hostSetupState.galahRounds) || 2;
+        const galahTotalSessions = galahRounds * 2;
         const matchDurationMs = isGalahMode
-          ? ((Number(hostSetupState.galahSessionTime) || 60) * 2 + 45) * 1000
+          ? (galahSessionSec * galahTotalSessions + 55) * 1000
           : (Number(hostSetupState.gameMinutes) || 2) * 60000;
         const startBufferMs = 9000;
         hostMatchEndAt = hostMatchStartedAt + matchDurationMs + startBufferMs;
@@ -2320,6 +2382,17 @@ if (sceneHost) {
         const orderedPlayers = activeHostLobbyPlayers
           .slice()
           .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+
+        // Bagi rata 2 tim untuk Galah Asin
+        const shuffledForTeams = orderedPlayers.slice();
+        for (let i = shuffledForTeams.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledForTeams[i], shuffledForTeams[j]] = [shuffledForTeams[j], shuffledForTeams[i]];
+        }
+        const half = Math.floor(shuffledForTeams.length / 2);
+        const teamAIds = shuffledForTeams.slice(0, half).map((p) => p.id);
+        const teamBIds = shuffledForTeams.slice(half).map((p) => p.id);
+
         const turnOrder = orderedPlayers.map((p) => p.id);
         const mysteryPool = [2, 3, 4, 5, 6, 7];
         for (let i = mysteryPool.length - 1; i > 0; i--) {
@@ -2330,6 +2403,7 @@ if (sceneHost) {
 
         const resetPlayersPatch = {};
         orderedPlayers.forEach((p) => {
+          const assignedTeam = teamAIds.includes(p.id) ? 'A' : 'B';
           resetPlayersPatch[p.id] = {
             ...p,
             index: 0,
@@ -2343,6 +2417,9 @@ if (sceneHost) {
             timeCuts: [],
             correctCount: 0,
             answeredCount: 0,
+            team: assignedTeam,
+            galahStatus: 'active',
+            galahLeg: 'goingOut',
             finished: false
           };
         });
@@ -2355,6 +2432,16 @@ if (sceneHost) {
           matchEndAt: hostMatchEndAt,
           lastHeartbeatAt: hostMatchStartedAt,
           players: resetPlayersPatch,
+          galahState: isGalahMode ? {
+            sessionNum: 1,
+            totalSessions: galahTotalSessions,
+            teamAIds,
+            teamBIds,
+            teamAAttacking: true,
+            teamAScore: 0,
+            teamBScore: 0,
+            sessionEndAt: hostMatchStartedAt + 14000 + galahSessionSec * 1000
+          } : null,
           gameState: {
             phase: 'gacuk',
             turnOrder,
