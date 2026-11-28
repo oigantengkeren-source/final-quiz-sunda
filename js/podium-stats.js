@@ -53,6 +53,10 @@ function buildSimulatedMatchResults() {
 }
 
 function returnToJoinFromResults() {
+  if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
+  if (window.firebaseClient) window.firebaseClient.stopListening();
+  window.activePlayerRoomPin = null;
+  window.activeRoomData = null;
   if (scenePodium) scenePodium.classList.remove('active');
   if (sceneStatsLeaderboard) sceneStatsLeaderboard.classList.remove('active');
   if (sceneQuizQuestion) sceneQuizQuestion.classList.remove('active');
@@ -83,13 +87,19 @@ function openPodiumScreen(matchData = null) {
 
   [0, 1, 2].forEach((idx) => {
     const rankNum = idx + 1;
-    const entry = list[idx] || { name: `Pemain ${rankNum}`, score: 0, avatar: 'assets/characters/char_male.png' };
+    const entry = list[idx];
     const nameEl = document.getElementById(`podName${rankNum}`);
     const ptEl = document.getElementById(`podPoint${rankNum}`);
     const avEl = document.getElementById(`podAvatar${rankNum}`);
-    if (nameEl) nameEl.textContent = entry.name;
-    if (ptEl) ptEl.textContent = `${entry.score} PTS`;
-    if (avEl) avEl.src = entry.avatar || 'assets/characters/char_male.png';
+    if (entry) {
+      if (nameEl) { nameEl.textContent = entry.name; nameEl.style.visibility = ''; }
+      if (ptEl) { ptEl.textContent = `${entry.score} PTS`; ptEl.style.visibility = ''; }
+      if (avEl) { avEl.src = entry.avatar || 'assets/characters/char_male.png'; avEl.style.visibility = ''; }
+    } else {
+      if (nameEl) { nameEl.textContent = '—'; nameEl.style.visibility = 'hidden'; }
+      if (ptEl) { ptEl.textContent = '0 PTS'; ptEl.style.visibility = 'hidden'; }
+      if (avEl) { avEl.style.visibility = 'hidden'; }
+    }
   });
 
   initAudio();
@@ -222,34 +232,49 @@ if (statsShareBtn) {
   });
 }
 
-// Tombol simulasi di samping "Suara: AKTIF":
+// Shortcut rahasia developer mode (Alt + Shift + N):
 // - Di laman lain -> buka laman Pertanyaan (openQuestionScreen)
 // - Di laman Pertanyaan -> lompat ke laman Podium (openPodiumScreen)
 // - Di laman Podium / Klasemen -> tidak melakukan aksi apa pun
-if (nextQuestionTestBtn) {
-  const openSimulatedQuestion = () => {
-    initAudio();
-    playTone(620, 'triangle', 0.05, 0.08);
-    const q = pickRandomEngklekQuestion(lastSimulatedQuestionId ? [lastSimulatedQuestionId] : []);
-    lastSimulatedQuestionId = q.id;
-    openQuestionScreen({
-      questionData: q,
-      tileLabel: null,
-      continueLabel: 'Soal Acak Lain ▸',
-      onContinue: openSimulatedQuestion
-    });
-  };
-  nextQuestionTestBtn.addEventListener('click', () => {
-    if ((scenePodium && scenePodium.classList.contains('active')) ||
-        (sceneStatsLeaderboard && sceneStatsLeaderboard.classList.contains('active'))) {
-      return;
-    }
-    if (sceneQuizQuestion && sceneQuizQuestion.classList.contains('active')) {
-      openPodiumScreen(buildSimulatedMatchResults());
-      return;
-    }
-    openSimulatedQuestion();
+function openDevSimulatedQuestion() {
+  initAudio();
+  playTone(620, 'triangle', 0.05, 0.08);
+  const q = pickRandomEngklekQuestion(lastSimulatedQuestionId ? [lastSimulatedQuestionId] : []);
+  lastSimulatedQuestionId = q.id;
+  openQuestionScreen({
+    questionData: q,
+    tileLabel: null,
+    continueLabel: 'Soal Acak Lain ▸',
+    onContinue: openDevSimulatedQuestion
   });
 }
 
-window.addEventListener('DOMContentLoaded', () => codeField.focus());
+function triggerDevNextStep() {
+  if ((scenePodium && scenePodium.classList.contains('active')) ||
+      (sceneStatsLeaderboard && sceneStatsLeaderboard.classList.contains('active'))) {
+    return;
+  }
+  if (sceneQuizQuestion && sceneQuizQuestion.classList.contains('active')) {
+    openPodiumScreen(buildSimulatedMatchResults());
+    return;
+  }
+  openDevSimulatedQuestion();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') {
+    e.preventDefault();
+    triggerDevNextStep();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const pinParam = params.get('pin');
+    if (pinParam && codeField) {
+      codeField.value = pinParam.trim().toUpperCase();
+    }
+  } catch (_) {}
+  if (codeField) codeField.focus();
+});

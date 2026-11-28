@@ -106,11 +106,23 @@
   }
 
   function getBaseQuizTimeMs() {
-    if (window.hasActiveHostSession && typeof hostSetupState !== 'undefined' && hostSetupState.timeLimit !== 'SOAL') {
-      const sec = Number(hostSetupState.timeLimit);
+    const setupCfg = (window.activeRoomData && window.activeRoomData.setup) || (typeof hostSetupState !== 'undefined' ? hostSetupState : null);
+    if (window.hasActiveHostSession && setupCfg && setupCfg.timeLimit !== 'SOAL') {
+      const sec = Number(setupCfg.timeLimit);
       if (sec > 0) return sec * 1000;
     }
     return QUIZ_TIME_DEFAULT_MS;
+  }
+
+  function syncPlayerProgressToRoom(finished = false) {
+    if (!window.firebaseClient || !window.activePlayerRoomPin) return;
+    window.firebaseClient.updatePlayerProgress(window.activePlayerRoomPin, {
+      score,
+      sawah: claimed.size,
+      correctCount,
+      answeredCount,
+      finished
+    }).catch(() => {});
   }
 
   function showHudMsg(text, tone = '') {
@@ -482,6 +494,7 @@
         } else {
           streakCount = 0;
         }
+        syncPlayerProgressToRoom(false);
         resolvedResult = { isCorrect, timedOut: Boolean(meta && meta.timedOut) };
       },
       onContinue: () => {
@@ -549,6 +562,7 @@
     phase = 'moving';
     claimed.add(idx);
     score += 200;
+    syncPlayerProgressToRoom(false);
     syncBoardVisuals();
 
     const tileObj = tileEls[idx];
@@ -586,7 +600,7 @@
     }
   }
 
-  function finishToPodium() {
+  async function finishToPodium() {
     clearAllTimers();
     if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
     isActive = false;
@@ -596,19 +610,42 @@
     const localName = (typeof playerName !== 'undefined' && playerName && playerName !== 'Player') ? playerName : 'Prabu Sunda';
     const localAvatar = (typeof currentSelectedImg !== 'undefined' && currentSelectedImg) || 'assets/characters/char_male.png';
 
-    const standings = [
-      { name: localName, score, avatar: localAvatar, isMe: true },
-      { name: 'Nyi Galuh', score: Math.max(120, Math.round(score * 0.86)), avatar: 'assets/characters/char_nyi_galuh.png' },
-      { name: 'Kang Raka', score: Math.max(100, Math.round(score * 0.74)), avatar: 'assets/characters/char_kang_raka.png' },
-      { name: 'Neng Sekar', score: Math.max(80, Math.round(score * 0.62)), avatar: 'assets/characters/char_neng_sekar.png' },
-      { name: 'Kang Bagja', score: Math.max(60, Math.round(score * 0.52)), avatar: 'assets/characters/char_kang_bagja.png' },
-      { name: 'Neng Mayang', score: Math.max(40, Math.round(score * 0.42)), avatar: 'assets/characters/char_neng_mayang.png' }
-    ].sort((a, b) => b.score - a.score);
+    let standings = null;
+    if (window.firebaseClient && window.activePlayerRoomPin) {
+      try {
+        await window.firebaseClient.updatePlayerProgress(window.activePlayerRoomPin, {
+          score,
+          sawah: claimed.size,
+          correctCount,
+          answeredCount,
+          finished: true
+        });
+        const freshRoom = await window.firebaseClient.fetchRoom(window.activePlayerRoomPin);
+        if (freshRoom && freshRoom.players && typeof freshRoom.players === 'object') {
+          const myPid = window.firebaseClient.getPlayerSessionId();
+          standings = Object.values(freshRoom.players)
+            .filter(Boolean)
+            .map((p) => ({
+              name: p.name || 'Player',
+              score: Number(p.score) || 0,
+              avatar: p.avatar || 'assets/characters/char_male.png',
+              isMe: p.id === myPid
+            }))
+            .sort((a, b) => b.score - a.score);
+        }
+      } catch (_) {}
+    }
+
+    if (!standings || standings.length === 0) {
+      standings = [
+        { name: localName, score, avatar: localAvatar, isMe: true }
+      ];
+    }
 
     if (typeof openPodiumScreen === 'function') {
       openPodiumScreen({
-        pin: (typeof hostSetupState !== 'undefined' && hostSetupState.pin) || '4028-SE',
-        modeLabel: 'ENGKLEK',
+        pin: window.activePlayerRoomPin || (typeof hostSetupState !== 'undefined' && hostSetupState.pin) || '4028-SE',
+        modeLabel: (window.activeRoomData && window.activeRoomData.mode) || 'ENGKLEK',
         totalQuestions: Math.max(1, answeredCount),
         answeredCount: Math.max(1, answeredCount),
         correctCount,

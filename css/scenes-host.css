@@ -316,6 +316,103 @@
   border: 3px solid #ad854b;
   box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #dfca9e, 0 3px 0 #9f7537;
   border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+  overflow: hidden;
+  color: #2f1a07;
+}
+
+.host-player-slot.is-occupied {
+  background: linear-gradient(180deg, #fffdf4 0%, #f7e4b2 100%);
+  border-color: #4f7b22;
+  box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #d9be79, 0 3px 0 #3f6315;
+}
+
+.host-slot-avatar {
+  height: 76%;
+  width: auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.host-slot-name {
+  font-size: clamp(9px, 1.0vw, 12px);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.host-slot-score {
+  margin-left: auto;
+  font-size: clamp(8.5px, 0.9vw, 11px);
+  font-weight: 800;
+  color: #285d1a;
+  flex-shrink: 0;
+}
+
+.host-slot-rank {
+  font-size: clamp(8.5px, 0.85vw, 10.5px);
+  font-weight: 900;
+  color: #6b3d12;
+  flex-shrink: 0;
+}
+
+.host-player-slot.is-occupied:hover {
+  border-color: #c82a23;
+  box-shadow: inset 0 0 0 1.5px rgba(200, 42, 35, 0.45), 0 3px 0 #7c1813;
+}
+
+.host-wait-dot.is-live {
+  background: #2ecc71;
+  box-shadow: 0 0 6px #2ecc71;
+}
+
+.host-wait-dot.is-error {
+  background: #e74c3c;
+  box-shadow: 0 0 6px #e74c3c;
+}
+
+.host-start-btn.is-live {
+  background: linear-gradient(180deg, #5ea040 0%, #3d7523 100%);
+  border-color: #1f4210;
+  color: #fffef2;
+  text-shadow: 0 1px 0 #1b380f;
+  font-size: clamp(14px, 1.8vw, 20px);
+  letter-spacing: 1.5px;
+}
+
+.host-firebase-alert {
+  position: relative;
+  z-index: 6;
+  width: 83%;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(127, 29, 29, 0.94);
+  border: 2px solid #ff8787;
+  color: #fff5f5;
+  font-size: clamp(10px, 1.1vw, 12px);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.host-share-pin-box {
+  padding: 10px 14px;
+  background: #fff8e6;
+  border: 3px solid #593310;
+  border-radius: 10px;
+  font-size: clamp(24px, 3.2vw, 34px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #2f1a07;
+  user-select: text;
 }
 
 .host-bottom-dock {

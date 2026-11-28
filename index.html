@@ -443,7 +443,7 @@
 
         <div class="host-join-plaque">
           <span class="host-join-kicker">JOIN AT:</span>
-          <span class="host-join-url">SundaEmpire.com</span>
+          <span class="host-join-url" id="hostJoinUrl">SundaEmpire.com</span>
         </div>
 
         <button type="button" class="host-mode-btn host-clickable" id="hostModeBtn" title="Mode Permainan">MODE: Engklek</button>
@@ -463,8 +463,8 @@
       <div class="host-hero-row">
         <div class="host-wait-card">
           <div class="host-wait-left">
-            <span class="host-wait-dot"></span>
-            <span>Menunggu<br>pemain...</span>
+            <span class="host-wait-dot" id="hostWaitDot"></span>
+            <span id="hostWaitLabel">Menunggu<br>pemain...</span>
           </div>
           <div class="host-wait-divider"></div>
           <span class="host-wait-count" id="hostWaitCount">0/30</span>
@@ -476,6 +476,11 @@
         </div>
       </div>
 
+      <div class="host-firebase-alert" id="hostFirebaseAlert" style="display:none;">
+        <span>⚠ Firebase RTDB belum bisa ditulis (Permission denied). Buka Rules di Firebase Console agar pemain bisa join!</span>
+        <button type="button" class="host-px-btn is-amber" id="hostCopyRulesBtn" style="padding:3px 9px;font-size:11px;">Salin Rules JSON</button>
+      </div>
+
       <section class="host-board" aria-label="Daftar Pemain">
         <div class="host-board-header">
           <div class="host-board-title-group">
@@ -483,7 +488,7 @@
             <span class="host-board-sub" id="hostBoardQuizTitle">(Kuis terpilih)</span>
           </div>
           <div class="host-board-right">
-            <span class="host-min-note">Min. 2 pemain untuk mulai</span>
+            <span class="host-min-note" id="hostMinNote">Min. 1 pemain • Klik pemain untuk keluarkan</span>
             <button type="button" class="host-connected-btn host-clickable" id="hostConnectedBtn" title="Pemain Terhubung">TERHUBUNG: 0</button>
           </div>
         </div>
@@ -518,6 +523,24 @@
           <button type="button" class="host-action-btn btn-end host-clickable" id="hostEndBtn">AKHIRI SESI</button>
         </div>
       </footer>
+
+      <div class="preset-picker-modal" id="hostShareModal">
+        <div class="parchment-panel preset-picker-card" style="width:min(460px,92%);gap:10px;text-align:center;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:15.5px;color:#351d07;">Undang Pemain Bergabung</strong>
+            <button type="button" class="host-px-btn is-parchment" id="hostShareCloseBtn" style="padding:5px 11px;font-size:12px;">Tutup</button>
+          </div>
+          <div class="host-share-pin-box" id="hostSharePinText">4028-SE</div>
+          <div style="font-size:12px;color:#4b2d0e;line-height:1.35;">
+            Minta pemain membuka website ini lalu masukkan <strong>Kode PIN</strong> di atas, atau kirimkan link langsung:
+          </div>
+          <input type="text" id="hostShareUrlInput" readonly style="width:100%;padding:8px 10px;border:2px solid #8a5c2c;border-radius:6px;background:#fff8e6;font-family:Consolas,monospace;font-size:11.5px;font-weight:700;color:#2f1a07;text-align:center;">
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="host-px-btn is-amber" id="hostShareCopyPinBtn" style="padding:7px 14px;font-size:12px;">📋 Salin PIN</button>
+            <button type="button" class="host-px-btn is-green" id="hostShareCopyLinkBtn" style="padding:7px 14px;font-size:12px;">🔗 Salin Link Join</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- SCENE 2: ENTER NAME -->
@@ -1250,7 +1273,6 @@
   <!-- Floating Fullscreen Utility Bar -->
   <div class="control-bar" id="controlBar">
     <button type="button" class="toggle-btn cb-collapsible" id="soundToggle">Suara: AKTIF</button>
-    <button type="button" class="toggle-btn cb-collapsible" id="nextQuestionTestBtn" title="Simulasi: Pertanyaan → Podium">Next</button>
     <button type="button" class="toggle-btn" id="fullscreenToggle" title="Masuk/Keluar Layar Penuh (F11)">⛶ Fullscreen</button>
     <span class="cb-collapsible" id="hintText">Masukkan kode lalu klik <strong>Join</strong></span>
     <button type="button" class="toggle-btn" id="controlBarToggleBtn" title="Sembunyikan/Tampilkan Bar Kontrol">▾</button>
@@ -1258,6 +1280,7 @@
 
   <!-- Modul JS Utama Sunda Empire (Urutan Muat Terjaga) -->
   <script src="js/core.js"></script>
+  <script src="js/firebase-client.js"></script>
   <script src="js/player-flow.js"></script>
   <script src="js/saung.js"></script>
   <script src="js/host.js"></script>

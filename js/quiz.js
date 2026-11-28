@@ -354,7 +354,6 @@ const qFeedbackExp = document.getElementById('qFeedbackExp');
 const qCloseBtn = document.getElementById('qCloseBtn');
 const qContinueBtn = document.getElementById('qContinueBtn');
 const qOptionButtons = Array.from(document.querySelectorAll('#qOptionsLayer .q-opt-btn'));
-const nextQuestionTestBtn = document.getElementById('nextQuestionTestBtn');
 
 let questionReturnScene = null;
 let questionReturnHint = '';
@@ -395,34 +394,38 @@ function stopQuestionTimers() {
 }
 
 function getActiveEngklekQuestionPool() {
-  if (window.hasActiveHostSession && typeof getQuizById === 'function' && typeof hostSetupState !== 'undefined') {
-    const quiz = getQuizById(hostSetupState.quizId);
-    if (quiz && Array.isArray(quiz.questions)) {
-      const valid = quiz.questions.filter((q) => {
-        if (!q || !String(q.prompt || '').trim()) return false;
-        const opts = Array.isArray(q.options) ? q.options.filter((o) => String(o || '').trim().length > 0) : [];
-        return opts.length >= 2 && typeof q.correctIndex === 'number' && String(q.options[q.correctIndex] || '').trim().length > 0;
-      });
-      if (valid.length > 0) {
-        return valid.map((q) => {
-          const correctText = q.options[q.correctIndex];
-          const opts = q.options.filter((o) => String(o || '').trim().length > 0);
-          if (hostSetupState.shuffleOpts) {
-            for (let i = opts.length - 1; i > 0; i--) {
-              const j = Math.floor(Math.random() * (i + 1));
-              [opts[i], opts[j]] = [opts[j], opts[i]];
-            }
+  let sourceQuiz = null;
+  if (window.activeRoomData && window.activeRoomData.quizSnapshot) {
+    sourceQuiz = window.activeRoomData.quizSnapshot;
+  } else if (window.hasActiveHostSession && typeof getQuizById === 'function' && typeof hostSetupState !== 'undefined') {
+    sourceQuiz = getQuizById(hostSetupState.quizId);
+  }
+  if (sourceQuiz && Array.isArray(sourceQuiz.questions)) {
+    const setupCfg = (window.activeRoomData && window.activeRoomData.setup) || (typeof hostSetupState !== 'undefined' ? hostSetupState : {});
+    const valid = sourceQuiz.questions.filter((q) => {
+      if (!q || !String(q.prompt || '').trim()) return false;
+      const opts = Array.isArray(q.options) ? q.options.filter((o) => String(o || '').trim().length > 0) : [];
+      return opts.length >= 2 && typeof q.correctIndex === 'number' && String(q.options[q.correctIndex] || '').trim().length > 0;
+    });
+    if (valid.length > 0) {
+      return valid.map((q) => {
+        const correctText = q.options[q.correctIndex];
+        const opts = q.options.filter((o) => String(o || '').trim().length > 0);
+        if (setupCfg.shuffleOpts !== false) {
+          for (let i = opts.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [opts[i], opts[j]] = [opts[j], opts[i]];
           }
-          return {
-            id: q.id,
-            category: quiz.title || 'Kuis Host',
-            question: q.prompt,
-            options: opts,
-            answer: correctText,
-            explanation: q.note || ''
-          };
-        });
-      }
+        }
+        return {
+          id: q.id,
+          category: sourceQuiz.title || 'Kuis Host',
+          question: q.prompt,
+          options: opts,
+          answer: correctText,
+          explanation: q.note || ''
+        };
+      });
     }
   }
   return ENGKLEK_QUESTION_BANK;

@@ -203,10 +203,12 @@ function transitionJoinToNameWithMagnifier() {
   requestAnimationFrame(step);
 }
 
-// Step 1: Submit Code -> Move to Step 2
-function handleJoin(e) {
+// Step 1: Submit Code -> Validasi Ketat PIN di Firebase RTDB -> Move to Step 2
+let isCheckingJoinPin = false;
+
+async function handleJoin(e) {
   if (e) e.preventDefault();
-  if (isSceneTransitioning || !scene1.classList.contains('active')) return;
+  if (isSceneTransitioning || isCheckingJoinPin || !scene1.classList.contains('active')) return;
   initAudio();
   const code = codeField.value.trim();
   if (!code) {
@@ -214,14 +216,76 @@ function handleJoin(e) {
     s1InputWrapper.classList.remove('shake');
     void s1InputWrapper.offsetWidth;
     s1InputWrapper.classList.add('shake');
-    showToast('Masukkan kode terlebih dahulu!', 'warning');
+    showToast('Masukkan kode PIN dari Host terlebih dahulu!', 'warning');
     codeField.focus();
     return;
   }
 
-  playSuccessChime();
-  showToast('Kode terhubung! Membuka halaman input nama...');
-  transitionJoinToNameWithMagnifier();
+  if (!window.firebaseClient) {
+    playErrorBuzz();
+    showToast('Layanan koneksi ruang tidak tersedia.', 'warning');
+    return;
+  }
+
+  isCheckingJoinPin = true;
+  if (s1JoinBtn) s1JoinBtn.disabled = true;
+  showToast('Memeriksa kode PIN ruang...');
+
+  try {
+    const room = await window.firebaseClient.findRoomByPin(code);
+    if (!room) {
+      playErrorBuzz();
+      s1InputWrapper.classList.remove('shake');
+      void s1InputWrapper.offsetWidth;
+      s1InputWrapper.classList.add('shake');
+      showToast('Kode PIN tidak ditemukan! Pastikan Host sudah membuka lobi.', 'warning');
+      codeField.focus();
+      return;
+    }
+    if (room.status === 'ended' || room.status === 'finished') {
+      playErrorBuzz();
+      showToast('Sesi permainan untuk PIN ini sudah berakhir.', 'warning');
+      return;
+    }
+    if (room.status === 'started') {
+      playErrorBuzz();
+      showToast('Permainan untuk PIN ini sudah dimulai oleh Host.', 'warning');
+      return;
+    }
+    if (window.firebaseClient.isRoomStale && window.firebaseClient.isRoomStale(room)) {
+      playErrorBuzz();
+      showToast('Sesi ruang ini sudah tidak aktif / kedaluwarsa.', 'warning');
+      return;
+    }
+
+    window.activePlayerRoomPin = room.pin;
+    window.activeRoomData = room;
+    window.hasActiveHostSession = true;
+    if (typeof hostSetupState !== 'undefined') {
+      hostSetupState.pin = room.pin;
+      hostSetupState.mode = room.mode || 'Engklek';
+      if (room.setup) {
+        hostSetupState.timeLimit = room.setup.timeLimit || 'SOAL';
+        hostSetupState.streak = room.setup.streak !== false;
+        hostSetupState.shuffleQ = Boolean(room.setup.shuffleQ);
+        hostSetupState.shuffleOpts = room.setup.shuffleOpts !== false;
+      }
+    }
+
+    playSuccessChime();
+    showToast(`Terhubung ke ruang ${room.pin}!`);
+    transitionJoinToNameWithMagnifier();
+  } catch (err) {
+    playErrorBuzz();
+    if (err && err.isPermissionDenied) {
+      showToast('Firebase RTDB masih terkunci (Permission denied). Periksa Rules di Firebase Console.', 'warning');
+    } else {
+      showToast('Gagal memvalidasi kode PIN. Cek koneksi internet.', 'warning');
+    }
+  } finally {
+    isCheckingJoinPin = false;
+    if (s1JoinBtn) s1JoinBtn.disabled = false;
+  }
 }
 
 // Helper koordinat lingkaran reveal antara ikon avatar pojok kiri bawah & pop-up pilih karakter
@@ -761,7 +825,7 @@ charCloseBtn.addEventListener('click', () => {
 });
 
 // ATURAN 2: Setelah memilih karakter -> Dual Morph menuju kotak nama & pensil + sprite berdiri di Waiting Room
-charConfirmBtn.addEventListener('click', () => {
+charConfirmBtn.addEventListener('click', async () => {
   if (activeCharModalMode === 'open') {
     cancelOpenCharModalMidFlight();
   }
@@ -779,22 +843,133 @@ charConfirmBtn.addEventListener('click', () => {
     return;
   }
 
+  let nextName = playerName;
   if (!scene3.classList.contains('active')) {
     const name = nameField.value.trim();
     if (!name) {
       closeCharModalAnimated(() => nameField.focus());
       return;
     }
-    playerName = name;
+    nextName = name;
   }
 
+  if (window.firebaseClient && window.activePlayerRoomPin) {
+    try {
+      const latestRoom = await window.firebaseClient.fetchRoom(window.activePlayerRoomPin);
+      if (!latestRoom || latestRoom.status === 'ended' || latestRoom.status === 'finished') {
+        playErrorBuzz();
+        showToast('Sesi Host sudah berakhir.', 'warning');
+        return;
+      }
+      const myPid = window.firebaseClient.getPlayerSessionId();
+      if (window.firebaseClient.isNameTakenInRoom && window.firebaseClient.isNameTakenInRoom(latestRoom, nextName, myPid)) {
+        playErrorBuzz();
+        showToast(`Nama "${nextName}" sudah dipakai pemain lain di ruang ini!`, 'warning');
+        if (!scene3.classList.contains('active')) {
+          closeCharModalAnimated(() => nameField.focus());
+        }
+        return;
+      }
+    } catch (_) {}
+  }
+
+  playerName = nextName;
   currentSelectedChar = previewSelectedChar;
   currentSelectedImg = previewSelectedImg;
+
+  if (window.firebaseClient && window.activePlayerRoomPin) {
+    try {
+      await window.firebaseClient.upsertPlayer(window.activePlayerRoomPin, {
+        name: playerName,
+        avatar: currentSelectedImg,
+        charName: currentSelectedChar
+      });
+    } catch (_) {}
+    startWaitingRoomLiveSync();
+  }
 
   playSuccessChime();
   showToast(`Karakter ${currentSelectedChar} dipilih!`);
   transitionModalToWaitingRoom(activePreviewCard);
 });
+
+let waitingRoomStarted = false;
+let playerHadJoinedInRoom = false;
+
+function resetToJoinFromRoomKick(msg) {
+  if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
+  if (typeof resetGalahAsinScenes === 'function') resetGalahAsinScenes();
+  if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
+  if (window.firebaseClient) window.firebaseClient.stopListening();
+  window.activePlayerRoomPin = null;
+  window.activeRoomData = null;
+  waitingRoomStarted = false;
+  playerHadJoinedInRoom = false;
+  charSelectOverlay.classList.remove('active');
+  document.querySelectorAll('.scene.active').forEach((sc) => sc.classList.remove('active'));
+  if (scene1) scene1.classList.add('active');
+  if (msg) showToast(msg, 'warning');
+}
+
+function startWaitingRoomLiveSync() {
+  if (!window.firebaseClient || !window.activePlayerRoomPin) return;
+  waitingRoomStarted = false;
+  playerHadJoinedInRoom = true;
+  if (simulasiBtn) {
+    simulasiBtn.style.display = 'none';
+  }
+  const waitingBadge = scene3 ? scene3.querySelector('.waiting-badge') : null;
+  const myPid = window.firebaseClient.getPlayerSessionId();
+
+  window.firebaseClient.subscribeRoom(
+    window.activePlayerRoomPin,
+    (room) => {
+      if (!room) {
+        resetToJoinFromRoomKick('Ruang sudah ditutup oleh Host.');
+        return;
+      }
+      window.activeRoomData = room;
+
+      const playerList = room.players && typeof room.players === 'object' ? Object.values(room.players).filter(Boolean) : [];
+      if (waitingBadge && scene3 && scene3.classList.contains('active')) {
+        waitingBadge.innerHTML = `PIN ${window.activePlayerRoomPin} &bull; ${playerList.length} Pemain &bull; Waiting for host<span class="dot-pulse">...</span>`;
+      }
+
+      if (playerHadJoinedInRoom && (!room.players || !room.players[myPid])) {
+        resetToJoinFromRoomKick('Kamu dikeluarkan dari lobi oleh Host.');
+        return;
+      }
+
+      if (room.status === 'ended') {
+        resetToJoinFromRoomKick('Sesi ruang telah diakhiri oleh Host.');
+        return;
+      }
+
+      if (room.status === 'finished') {
+        if (window.engklekGame && typeof window.engklekGame.finishToPodium === 'function') {
+          window.engklekGame.finishToPodium();
+        }
+        window.firebaseClient.stopListening();
+        return;
+      }
+
+      if (room.status === 'started' && !waitingRoomStarted) {
+        const tryStartMatch = () => {
+          if (waitingRoomStarted) return;
+          if (!scene3 || !scene3.classList.contains('active') || isSceneTransitioning) {
+            setTimeout(tryStartMatch, 150);
+            return;
+          }
+          waitingRoomStarted = true;
+          const modeRaw = String(room.mode || 'Engklek').toLowerCase();
+          const targetMode = modeRaw.includes('galah') ? 'galah' : 'engklek';
+          transitionWaitingToTargetWithLeaves(targetMode);
+        };
+        tryStartMatch();
+      }
+    }
+  );
+}
 
 const sceneGalahAsin = document.getElementById('sceneGalahAsin');
 
