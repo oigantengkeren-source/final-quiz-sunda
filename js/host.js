@@ -138,7 +138,7 @@ let hostSetupState = {
   leaderboard: 'AKHIR',
   lobbyMusic: true,
   lobbyMusicTrack: 'degung',
-  pin: '4028-SE'
+  pin: '482915'
 };
 
 const LOBBY_MUSIC_TRACKS = {
@@ -1483,8 +1483,7 @@ if (setupLobbyMusicPreviewBtn) {
 function syncHostLobbyFromSetup(newPin = true) {
   const quiz = getQuizById(hostSetupState.quizId);
   if (newPin) {
-    const num = Math.floor(1000 + Math.random() * 9000);
-    hostSetupState.pin = `${num}-SE`;
+    hostSetupState.pin = String(Math.floor(100000 + Math.random() * 900000));
   }
   const qTotal = quiz.questions.filter(isQuestionValid).length || quiz.questions.length;
   document.getElementById('hostPinBtn').textContent = `PIN: ${hostSetupState.pin}`;
@@ -1679,12 +1678,14 @@ function renderHostLobbyPlayers(playersObj) {
   });
 }
 
-async function publishHostRoomToFirebase() {
+async function publishHostRoomToFirebase(preserveExistingRoom = false) {
   if (!window.firebaseClient) return false;
   stopHostHeartbeat();
-  activeHostRoomStatus = 'waiting';
-  hostMatchStartedAt = 0;
-  hostMatchEndAt = 0;
+  if (!preserveExistingRoom) {
+    activeHostRoomStatus = 'waiting';
+    hostMatchStartedAt = 0;
+    hostMatchEndAt = 0;
+  }
   isAutoFinishingHostMatch = false;
   hostAutoStartRacingSent = false;
   latestHostRoomData = null;
@@ -1729,9 +1730,20 @@ async function publishHostRoomToFirebase() {
   };
 
   try {
-    renderHostLobbyPlayers({});
-    await window.firebaseClient.createOrUpdateHostRoom(payload);
+    if (!preserveExistingRoom) {
+      renderHostLobbyPlayers({});
+      await window.firebaseClient.createOrUpdateHostRoom(payload);
+    } else {
+      await window.firebaseClient.patchRoom(hostSetupState.pin, { lastHeartbeatAt: Date.now() });
+    }
     setHostFirebaseAlert(false);
+    if (typeof window.firebaseClient.saveActiveSession === 'function') {
+      window.firebaseClient.saveActiveSession({
+        role: 'host',
+        pin: hostSetupState.pin,
+        setup: { ...hostSetupState }
+      });
+    }
 
     hostHeartbeatTimer = setInterval(() => {
       if (!sceneHost || !sceneHost.classList.contains('active')) return;
@@ -1747,6 +1759,9 @@ async function publishHostRoomToFirebase() {
         if (room.status) activeHostRoomStatus = room.status;
         if (room.startedAt) hostMatchStartedAt = room.startedAt;
         if (room.matchEndAt) hostMatchEndAt = Number(room.matchEndAt);
+        if (activeHostRoomStatus === 'started' && !hostMatchTimer) {
+          hostMatchTimer = setInterval(syncHostMatchClockUI, 1000);
+        }
         syncHostLiveControls();
         renderHostLobbyPlayers(room.players || {});
       },
@@ -1841,6 +1856,9 @@ if (sceneHost) {
 
   const endActiveHostRoom = async (statusName = 'ended') => {
     stopHostHeartbeat();
+    if (window.firebaseClient && typeof window.firebaseClient.clearActiveSession === 'function') {
+      window.firebaseClient.clearActiveSession();
+    }
     if (window.firebaseClient && hostSetupState.pin) {
       window.firebaseClient.stopListening();
       try {
@@ -1849,11 +1867,33 @@ if (sceneHost) {
     }
   };
 
-  window.addEventListener('pagehide', () => {
-    if (sceneHost && sceneHost.classList.contains('active') && window.firebaseClient && hostSetupState.pin) {
-      window.firebaseClient.endRoomKeepalive(hostSetupState.pin);
-    }
-  });
+  // Pulihkan sesi Host bila halaman di-refresh saat room masih aktif (waiting / started)
+  (async function restoreHostSessionIfAny() {
+    if (!window.firebaseClient || typeof window.firebaseClient.loadActiveSession !== 'function') return;
+    const saved = window.firebaseClient.loadActiveSession();
+    if (!saved || saved.role !== 'host' || !saved.pin) return;
+    try {
+      const room = await window.firebaseClient.fetchRoom(saved.pin);
+      if (!room || (room.status !== 'waiting' && room.status !== 'started')) {
+        window.firebaseClient.clearActiveSession();
+        return;
+      }
+      if (saved.setup && typeof saved.setup === 'object') {
+        Object.assign(hostSetupState, saved.setup);
+      }
+      hostSetupState.pin = saved.pin;
+      window.hasActiveHostSession = true;
+      latestHostRoomData = room;
+      activeHostRoomStatus = room.status;
+      hostMatchStartedAt = room.startedAt || 0;
+      hostMatchEndAt = Number(room.matchEndAt) || 0;
+      syncHostLobbyFromSetup(false);
+      showHostSuiteScene(sceneHost, `<strong>Sesi Host Dipulihkan:</strong> PIN <strong>${hostSetupState.pin}</strong> aktif.`);
+      await publishHostRoomToFirebase(true);
+      renderHostLobbyPlayers(room.players || {});
+      showToast(`Sesi Host PIN ${hostSetupState.pin} dipulihkan!`, 'success');
+    } catch (_) {}
+  })();
 
   const hostExitConfirmModal = document.getElementById('hostExitConfirmModal');
   const hostExitConfirmTitle = document.getElementById('hostExitConfirmTitle');

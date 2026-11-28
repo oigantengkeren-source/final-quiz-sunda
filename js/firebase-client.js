@@ -167,12 +167,10 @@
   }
 
   async function findRoomByPin(rawInput) {
-    const trimmed = String(rawInput || '').trim().toUpperCase();
-    if (!trimmed) return null;
-    const candidates = [trimmed];
-    if (/^\d{4}$/.test(trimmed)) {
-      candidates.push(`${trimmed}-SE`);
-    }
+    const cleaned = String(rawInput || '').trim().toUpperCase().replace(/[\s-]+/g, '');
+    const rawTrimmed = String(rawInput || '').trim().toUpperCase();
+    if (!cleaned && !rawTrimmed) return null;
+    const candidates = Array.from(new Set([rawTrimmed, cleaned].filter(Boolean)));
     for (const pin of candidates) {
       const data = await rtdbRequest('GET', `rooms/${encodeURIComponent(pin)}`);
       if (data && typeof data === 'object' && data.pin) {
@@ -180,6 +178,39 @@
       }
     }
     return null;
+  }
+
+  const SESSION_STORAGE_KEY = 'sunda_empire_active_session';
+
+  function saveActiveSession(data) {
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+        ...data,
+        savedAt: Date.now()
+      }));
+    } catch (_) {}
+  }
+
+  function loadActiveSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.pin) return null;
+      if (parsed.savedAt && (Date.now() - Number(parsed.savedAt) > 2 * 60 * 60 * 1000)) {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearActiveSession() {
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (_) {}
   }
 
   async function createOrUpdateHostRoom(roomPayload) {
@@ -284,6 +315,9 @@
     updatePlayerProgress,
     fetchRoom,
     subscribeRoom,
-    stopListening
+    stopListening,
+    saveActiveSession,
+    loadActiveSession,
+    clearActiveSession
   };
 })();

@@ -844,7 +844,8 @@ charConfirmBtn.addEventListener('click', async () => {
   }
 
   let nextName = playerName;
-  if (!scene3.classList.contains('active')) {
+  const inEngklekScene = Boolean(typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active'));
+  if (!scene3.classList.contains('active') && !inEngklekScene) {
     const name = nameField.value.trim();
     if (!name) {
       closeCharModalAnimated(() => nameField.focus());
@@ -877,6 +878,12 @@ charConfirmBtn.addEventListener('click', async () => {
   currentSelectedChar = previewSelectedChar;
   currentSelectedImg = previewSelectedImg;
 
+  const wasInEngklekLobby = Boolean(
+    typeof sceneTopDownEngklek !== 'undefined' &&
+    sceneTopDownEngklek &&
+    sceneTopDownEngklek.classList.contains('active')
+  );
+
   if (window.firebaseClient && window.activePlayerRoomPin) {
     try {
       await window.firebaseClient.upsertPlayer(window.activePlayerRoomPin, {
@@ -884,12 +891,51 @@ charConfirmBtn.addEventListener('click', async () => {
         avatar: currentSelectedImg,
         charName: currentSelectedChar
       });
+      if (typeof window.firebaseClient.saveActiveSession === 'function') {
+        window.firebaseClient.saveActiveSession({
+          role: 'player',
+          pin: window.activePlayerRoomPin,
+          playerName,
+          charName: currentSelectedChar,
+          avatar: currentSelectedImg
+        });
+      }
+      const fresh = await window.firebaseClient.fetchRoom(window.activePlayerRoomPin);
+      if (fresh) window.activeRoomData = fresh;
     } catch (_) {}
-    startWaitingRoomLiveSync();
+    if (!wasInEngklekLobby) startWaitingRoomLiveSync();
   }
 
   playSuccessChime();
   showToast(`Karakter ${currentSelectedChar} dipilih!`);
+
+  if (wasInEngklekLobby) {
+    closeCharModalAnimated(() => {
+      if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
+      if (window.engklekGame && typeof window.engklekGame.refreshLocalLobbyAppearance === 'function') {
+        window.engklekGame.refreshLocalLobbyAppearance();
+      }
+    });
+    return;
+  }
+
+  if (window.activePlayerRoomPin && typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
+    charSelectOverlay.classList.remove('active', 'is-collapsing');
+    if (charRevealBackdrop) {
+      charRevealBackdrop.classList.remove('active');
+      charRevealBackdrop.style.opacity = '';
+    }
+    scene1.classList.remove('active');
+    scene2.classList.remove('active');
+    scene3.classList.remove('active');
+    sceneTopDownEngklek.classList.add('active');
+    if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
+    if (window.engklekGame && typeof window.engklekGame.enterLobby === 'function') {
+      window.engklekGame.enterLobby();
+    }
+    return;
+  }
+
   transitionModalToWaitingRoom(activePreviewCard);
 });
 
@@ -951,7 +997,12 @@ function resetToJoinFromRoomKick(msg) {
   if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
   if (typeof resetGalahAsinScenes === 'function') resetGalahAsinScenes();
   if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
-  if (window.firebaseClient) window.firebaseClient.stopListening();
+  if (window.firebaseClient) {
+    window.firebaseClient.stopListening();
+    if (typeof window.firebaseClient.clearActiveSession === 'function') {
+      window.firebaseClient.clearActiveSession();
+    }
+  }
   if (waitingCrowdLayer) waitingCrowdLayer.innerHTML = '';
   window.activePlayerRoomPin = null;
   window.activeRoomData = null;
@@ -1000,7 +1051,7 @@ function startWaitingRoomLiveSync() {
         return;
       }
 
-      if (room.status === 'started' && window.engklekGame && typeof window.engklekGame.onRoomUpdate === 'function') {
+      if ((room.status === 'waiting' || room.status === 'started') && window.engklekGame && typeof window.engklekGame.onRoomUpdate === 'function') {
         window.engklekGame.onRoomUpdate(room);
       }
 
@@ -1018,7 +1069,7 @@ function startWaitingRoomLiveSync() {
             }))
             .sort((a, b) => b.score - a.score);
           openPodiumScreen({
-            pin: window.activePlayerRoomPin || room.pin || '4028-SE',
+            pin: window.activePlayerRoomPin || room.pin || '482915',
             modeLabel: room.mode || 'ENGKLEK ARENA',
             totalQuestions: 1,
             answeredCount: 1,
@@ -1032,6 +1083,21 @@ function startWaitingRoomLiveSync() {
       }
 
       if (room.status === 'started' && !waitingRoomStarted) {
+        const modeRaw = String(room.mode || 'Engklek').toLowerCase();
+        const targetMode = modeRaw.includes('galah') ? 'galah' : 'engklek';
+        const inEngklekScene = Boolean(typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek && sceneTopDownEngklek.classList.contains('active'));
+
+        if (inEngklekScene && targetMode === 'engklek') {
+          waitingRoomStarted = true;
+          initAudio();
+          playFanfare();
+          showToast('Permainan dimulai serentak! Lempar Gacuk!', 'success');
+          if (window.engklekGame && typeof window.engklekGame.enter === 'function') {
+            window.engklekGame.enter();
+          }
+          return;
+        }
+
         const tryStartMatch = () => {
           if (waitingRoomStarted) return;
           if (!scene3 || !scene3.classList.contains('active') || isSceneTransitioning) {
@@ -1039,8 +1105,6 @@ function startWaitingRoomLiveSync() {
             return;
           }
           waitingRoomStarted = true;
-          const modeRaw = String(room.mode || 'Engklek').toLowerCase();
-          const targetMode = modeRaw.includes('galah') ? 'galah' : 'engklek';
           transitionWaitingToTargetWithLeaves(targetMode);
         };
         tryStartMatch();
@@ -1048,6 +1112,51 @@ function startWaitingRoomLiveSync() {
     }
   );
 }
+
+// Pulihkan sesi Pemain otomatis bila halaman di-refresh di dalam lobi atau di tengah permainan
+window.addEventListener('load', async () => {
+  if (!window.firebaseClient || typeof window.firebaseClient.loadActiveSession !== 'function') return;
+  const saved = window.firebaseClient.loadActiveSession();
+  if (!saved || saved.role !== 'player' || !saved.pin) return;
+  try {
+    const room = await window.firebaseClient.fetchRoom(saved.pin);
+    const myPid = window.firebaseClient.getPlayerSessionId();
+    if (!room || room.status === 'ended' || room.status === 'finished' || !room.players || !room.players[myPid]) {
+      window.firebaseClient.clearActiveSession();
+      return;
+    }
+    const me = room.players[myPid];
+    playerName = me.name || saved.playerName || 'Player';
+    currentSelectedChar = me.charName || saved.charName || 'Ksatria Sunda';
+    currentSelectedImg = me.avatar || saved.avatar || 'assets/characters/char_male.png';
+    window.activePlayerRoomPin = room.pin;
+    window.activeRoomData = room;
+
+    document.querySelectorAll('.scene.active').forEach((sc) => sc.classList.remove('active'));
+    if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
+    startWaitingRoomLiveSync();
+
+    const modeRaw = String(room.mode || 'Engklek').toLowerCase();
+    if (room.status === 'started' && modeRaw.includes('galah')) {
+      waitingRoomStarted = true;
+      transitionWaitingToTargetWithLeaves('galah');
+      return;
+    }
+
+    if (typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
+      sceneTopDownEngklek.classList.add('active');
+      if (room.status === 'started') {
+        waitingRoomStarted = true;
+        if (window.engklekGame && typeof window.engklekGame.enter === 'function') {
+          window.engklekGame.enter();
+        }
+      } else if (window.engklekGame && typeof window.engklekGame.enterLobby === 'function') {
+        window.engklekGame.enterLobby();
+      }
+      showToast(`Kembali terhubung ke room PIN ${room.pin}!`, 'success');
+    }
+  } catch (_) {}
+});
 
 const sceneGalahAsin = document.getElementById('sceneGalahAsin');
 

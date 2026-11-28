@@ -1,7 +1,7 @@
 // =========================================================================
 // MEKANIK GAME ENGKLEK ARENA V2 — 100% REAL MULTIPLAYER (TANPA BOT)
-// Sinkronisasi Real-Time via Firebase RTDB (Pemain Asli, Giliran Berurutan,
-// Power-Up, Mystery Tile, Sawah PvP, Fever Time, & Podium Serentak)
+// Mencakup: Free-Roam Waiting Lobby di Arena, Same-Tile Opacity Dimming,
+// Pop-Up Power-Up, Guide Alur Game, Refresh Recovery, & Sinkronisasi Firebase RTDB
 // =========================================================================
 (function () {
   const DEFAULT_SETTINGS = {
@@ -28,9 +28,27 @@
   };
 
   const POWERUPS = {
-    double:   { key: '1', label: 'Poin x2',  color: '#f1c40f' },
-    shield:   { key: '2', label: 'Perisai',  color: '#5dade2' },
-    sabotage: { key: '3', label: 'Sabotase', color: '#e74c3c' }
+    double: {
+      key: '1',
+      label: 'Poin x2',
+      color: '#f1c40f',
+      desc: 'Menggandakan poin jawaban benar berikutnya menjadi 2x lipat!',
+      svg: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2L14.9 8.2L21.6 9.1L16.7 13.8L17.9 20.5L12 17.3L6.1 20.5L7.3 13.8L2.4 9.1L9.1 8.2L12 2Z" fill="#ffd84d" stroke="#2f1a07" stroke-width="1.8" stroke-linejoin="round"/><text x="12" y="14.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#2f1a07" font-family="sans-serif">2x</text></svg>'
+    },
+    shield: {
+      key: '2',
+      label: 'Perisai',
+      color: '#5dade2',
+      desc: 'Melindungi dari 1 penalti jawaban salah atau serangan Sawah lawan!',
+      svg: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5L4.5 5.6V11.6C4.5 16.4 7.7 20.6 12 22C16.3 20.6 19.5 16.4 19.5 11.6V5.6L12 2.5Z" fill="#5dade2" stroke="#102a43" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 5.2V19.2C14.9 18.1 17 15 17 11.6V7.2L12 5.2Z" fill="#85c1e9"/></svg>'
+    },
+    sabotage: {
+      key: '3',
+      label: 'Sabotase',
+      color: '#e74c3c',
+      desc: 'Memotong timer kuis pemain Rank 1 sebesar -30% pada gilirannya!',
+      svg: '<svg viewBox="0 0 24 24" fill="none"><path d="M13.5 2L5 13.5H11.5L10.2 22L19 10.5H12.5L13.5 2Z" fill="#ff6b6b" stroke="#2d0a0a" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+    }
   };
   const POWERUP_KEYS = Object.keys(POWERUPS);
 
@@ -54,6 +72,17 @@
     { dx:  0.0, dy: -3.2 },
     { dx:  0.0, dy:  2.8 },
     { dx: -3.0, dy:  0.0 }
+  ];
+
+  const LOBBY_DEFAULT_SPOTS = [
+    { x: 26, y: 31 },
+    { x: 34, y: 27 },
+    { x: 52, y: 26 },
+    { x: 68, y: 27 },
+    { x: 26, y: 76 },
+    { x: 48, y: 80 },
+    { x: 66, y: 78 },
+    { x: 84, y: 31 }
   ];
 
   // Koordinat presisi 10 petak papan Engklek pada assets/backgrounds/bg_engklek_topdown_v2.png (1024x570)
@@ -86,6 +115,9 @@
   const statusStripEl = document.getElementById('engklekStatusStrip');
   const miniLbEl = document.getElementById('engklekMiniLb');
   const eventFeedEl = document.getElementById('engklekEventFeed');
+  const hudTopEl = document.getElementById('engklekHudTop');
+  const leftPanelEl = document.getElementById('engklekLeftPanel');
+  const powerUpBarEl = document.getElementById('engklekPowerUpBar');
   const hudStatsEl = document.getElementById('engklekHudStats');
   const hudMsgEl = document.getElementById('engklekHudMsg');
   const finishBtn = document.getElementById('engklekFinishBtn');
@@ -96,13 +128,36 @@
   const puShieldCountEl = document.getElementById('engklekPuShieldCount');
   const puSabotageCountEl = document.getElementById('engklekPuSabotageCount');
 
+  // Lobby & Guide & Power-Up Pop-up DOM
+  const lobbyTopBarEl = document.getElementById('engklekLobbyTopBar');
+  const lobbyStatusTextEl = document.getElementById('engklekLobbyStatusText');
+  const lobbyCharBtn = document.getElementById('engklekLobbyCharBtn');
+  const guideBtn = document.getElementById('engklekGuideBtn');
+  const guideModalEl = document.getElementById('engklekGuideModal');
+  const guideCloseBtn = document.getElementById('engklekGuideCloseBtn');
+  const guideOkBtn = document.getElementById('engklekGuideOkBtn');
+  const puPopupEl = document.getElementById('engklekPowerUpPopup');
+  const puPopupIconEl = document.getElementById('engklekPuPopupIcon');
+  const puPopupBadgeEl = document.getElementById('engklekPuPopupBadge');
+  const puPopupTitleEl = document.getElementById('engklekPuPopupTitle');
+  const puPopupDescEl = document.getElementById('engklekPuPopupDesc');
+  const puPopupActionsEl = document.getElementById('engklekPuPopupActions');
+  const puPopupUseBtn = document.getElementById('engklekPuPopupUseBtn');
+  const puPopupCloseBtn = document.getElementById('engklekPuPopupCloseBtn');
+
   let tileEls = [];
   let isActive = false;
   let isMultiplayer = false;
   let myPid = 'player';
-  let phase = 'idle'; // idle | gacuk | throwing | countdown | racing | claim | over
+  let phase = 'idle'; // idle | lobby | gacuk | throwing | countdown | racing | claim | over
   let loopRafId = null;
   let throwRafId = null;
+  let lobbyPosSyncInterval = null;
+  let lastLobbySyncX = -1;
+  let lastLobbySyncY = -1;
+  let puPopupTimer = null;
+  let pendingPopupPuType = null;
+
   let pendingTimers = [];
   let usedQuestionIds = [];
 
@@ -124,6 +179,7 @@
   let player = null;
   let racers = [];
   let remoteRacers = [];
+  let lobbyPeerEls = new Map(); // pid -> { stageEl, nametagEl, bodyEl, spriteEl, avatar, name }
 
   let turnOrder = [];
   let turnIndex = 0;
@@ -155,6 +211,14 @@
     if (throwRafId !== null) {
       cancelAnimationFrame(throwRafId);
       throwRafId = null;
+    }
+    if (lobbyPosSyncInterval !== null) {
+      clearInterval(lobbyPosSyncInterval);
+      lobbyPosSyncInterval = null;
+    }
+    if (puPopupTimer !== null) {
+      clearTimeout(puPopupTimer);
+      puPopupTimer = null;
     }
   }
 
@@ -232,6 +296,21 @@
     stageEl.classList.toggle('is-neng-sekar', imgPath === 'assets/characters/char_neng_sekar.png');
   }
 
+  function setChromeMode(mode) {
+    const isLobbyMode = mode === 'lobby';
+    if (lobbyTopBarEl) lobbyTopBarEl.style.display = isLobbyMode ? 'flex' : 'none';
+    if (hudTopEl) hudTopEl.style.display = isLobbyMode ? 'none' : 'flex';
+    if (leftPanelEl) leftPanelEl.style.display = isLobbyMode ? 'none' : 'flex';
+    if (powerUpBarEl) powerUpBarEl.style.display = isLobbyMode ? 'none' : 'flex';
+    if (typeof backToLivingSaungBtn !== 'undefined' && backToLivingSaungBtn) {
+      backToLivingSaungBtn.style.display = window.activePlayerRoomPin ? 'none' : 'inline-flex';
+    }
+    if (guideBtn) {
+      guideBtn.style.display = 'inline-flex';
+      guideBtn.classList.toggle('is-match-offset', !isLobbyMode && !window.activePlayerRoomPin);
+    }
+  }
+
   function buildBoardDom() {
     if (!tilesWrap) return;
     tilesWrap.innerHTML = '';
@@ -252,7 +331,7 @@
       btn.appendChild(badge);
 
       btn.addEventListener('click', (e) => {
-        if (phase === 'gacuk') return;
+        if (phase === 'gacuk' || phase === 'lobby') return;
         e.stopPropagation();
         onTileClick(idx);
       });
@@ -262,11 +341,11 @@
     });
   }
 
-  function createRemoteStageDom(playerNameStr, imgPath, palette) {
+  function createRemoteStageDom(playerNameStr, imgPath, palette, isLobbyRoam = false) {
     const spriteSet = getSpriteSetFor(imgPath);
     const stage = document.createElement('div');
-    stage.className = 'living-player-stage topdown-player engklek-bot-racer';
-    stage.style.setProperty('--racer-color', palette.color);
+    stage.className = 'living-player-stage topdown-player engklek-bot-racer' + (isLobbyRoam ? ' is-lobby-roam' : '');
+    if (palette) stage.style.setProperty('--racer-color', palette.color);
     applyRacerSpriteClasses(stage, imgPath);
 
     stage.innerHTML = `
@@ -310,9 +389,137 @@
     return stone;
   }
 
+  // ---- FREE-ROAM WAITING ROOM (BERKUMPUL & JALAN BARENG DI ENGKLEK) ----
+  function syncLobbyPeersFromRoom(room) {
+    if (!isActive || phase !== 'lobby' || !room || !racersLayerEl) return;
+    const playersMap = room.players || {};
+    const list = Object.values(playersMap).filter(Boolean).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+
+    if (lobbyStatusTextEl) {
+      lobbyStatusTextEl.textContent = `PIN ${window.activePlayerRoomPin || room.pin || '482915'} • ${list.length} Pemain di Arena • Menunggu Host...`;
+    }
+
+    const activePeerIds = new Set();
+    list.forEach((p, idx) => {
+      if (p.id === myPid) return;
+      activePeerIds.add(p.id);
+      const palette = PLAYER_PALETTE[idx % PLAYER_PALETTE.length];
+      const fallback = LOBBY_DEFAULT_SPOTS[idx % LOBBY_DEFAULT_SPOTS.length];
+      const lx = (typeof p.lobbyX === 'number') ? p.lobbyX : fallback.x;
+      const ly = (typeof p.lobbyY === 'number') ? p.lobbyY : fallback.y;
+      const faceRight = p.lobbyFacingRight !== false;
+      const avatar = p.avatar || 'assets/characters/char_male.png';
+      const spriteSet = getSpriteSetFor(avatar);
+
+      let entry = lobbyPeerEls.get(p.id);
+      if (!entry) {
+        const dom = createRemoteStageDom(p.name || 'Pemain', avatar, palette, true);
+        racersLayerEl.appendChild(dom.stageEl);
+        entry = { ...dom, avatar, name: p.name || 'Pemain' };
+        lobbyPeerEls.set(p.id, entry);
+      } else {
+        if (entry.avatar !== avatar) {
+          entry.avatar = avatar;
+          entry.spriteSet = spriteSet;
+          applyRacerSpriteClasses(entry.stageEl, avatar);
+          if (entry.spriteEl) entry.spriteEl.src = spriteSet.neutral;
+        }
+        if (entry.name !== (p.name || 'Pemain')) {
+          entry.name = p.name || 'Pemain';
+          if (entry.nametagEl) entry.nametagEl.textContent = entry.name;
+        }
+      }
+
+      if (entry.stageEl) {
+        entry.stageEl.style.left = lx.toFixed(2) + '%';
+        entry.stageEl.style.top = ly.toFixed(2) + '%';
+        entry.stageEl.style.zIndex = String(13 + Math.round(ly / 20));
+      }
+      if (entry.bodyEl) {
+        entry.bodyEl.style.transform = 'scaleX(' + (faceRight ? -1 : 1) + ')';
+      }
+    });
+
+    for (const [pid, entry] of lobbyPeerEls.entries()) {
+      if (!activePeerIds.has(pid)) {
+        if (entry.stageEl) entry.stageEl.remove();
+        lobbyPeerEls.delete(pid);
+      }
+    }
+  }
+
+  function enterLobby() {
+    clearAllTimers();
+    hideCountdown();
+    hidePowerUpPopup();
+    if (feverGlowEl) feverGlowEl.classList.remove('active');
+    if (feverBannerEl) feverBannerEl.style.display = 'none';
+    if (gacukStoneEl) gacukStoneEl.classList.remove('active');
+    if (racersLayerEl) racersLayerEl.innerHTML = '';
+    if (botGacukLayerEl) botGacukLayerEl.innerHTML = '';
+    lobbyPeerEls.clear();
+
+    isActive = true;
+    isMultiplayer = Boolean(window.firebaseClient && window.activePlayerRoomPin && window.activeRoomData);
+    myPid = (window.firebaseClient && window.activePlayerRoomPin)
+      ? window.firebaseClient.getPlayerSessionId()
+      : 'player';
+    phase = 'lobby';
+    activeTurnRacer = null;
+    waitingForHostPodium = false;
+
+    setChromeMode('lobby');
+    buildBoardDom();
+
+    // Posisikan karakter lokal di area halaman terbuka sebelah kanan Saung
+    if (typeof topDownPos !== 'undefined' && typeof topdownPlayerStage !== 'undefined' && topdownPlayerStage) {
+      topDownPos.x = 28.5;
+      topDownPos.y = 33.5;
+      topDownTargetPos = null;
+      topDownPathQueue = [];
+      topDownSaungDoorGoal = false;
+      topDownFacingRight = true;
+      topdownPlayerStage.classList.remove('jumping', 'is-hurt', 'has-shield', 'is-on-fire', 'is-rank1', 'is-active-turn', 'walking');
+      topdownPlayerStage.style.opacity = '1';
+      topdownPlayerStage.style.left = topDownPos.x.toFixed(2) + '%';
+      topdownPlayerStage.style.top = topDownPos.y.toFixed(2) + '%';
+      if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
+    }
+
+    if (typeof syncMobileGamepadVisibility === 'function') syncMobileGamepadVisibility();
+    if (window.activeRoomData) syncLobbyPeersFromRoom(window.activeRoomData);
+
+    // Sinkronkan posisi jalan-jalan pemain ke Firebase agar teman seroom bisa melihat pergerakan kita
+    lastLobbySyncX = -1;
+    lastLobbySyncY = -1;
+    lobbyPosSyncInterval = setInterval(() => {
+      if (!isActive || phase !== 'lobby' || !window.firebaseClient || !window.activePlayerRoomPin) return;
+      if (typeof topDownPos === 'undefined') return;
+      if (Math.hypot(topDownPos.x - lastLobbySyncX, topDownPos.y - lastLobbySyncY) > 0.65) {
+        lastLobbySyncX = topDownPos.x;
+        lastLobbySyncY = topDownPos.y;
+        window.firebaseClient.updatePlayerProgress(window.activePlayerRoomPin, {
+          lobbyX: Number(topDownPos.x.toFixed(2)),
+          lobbyY: Number(topDownPos.y.toFixed(2)),
+          lobbyFacingRight: typeof topDownFacingRight === 'boolean' ? topDownFacingRight : true
+        }).catch(() => {});
+      }
+    }, 240);
+
+    if (typeof hintText !== 'undefined' && hintText) {
+      hintText.innerHTML = '<strong>Ruang Tunggu Engklek:</strong> Jalan-jalan (WASD/Panah/Klik Tanah), pamer skin, atau klik <strong>? Cara Main</strong> sambil menunggu Host!';
+    }
+  }
+
+  function refreshLocalLobbyAppearance() {
+    if (!isActive || phase !== 'lobby') return;
+    if (window.activeRoomData) syncLobbyPeersFromRoom(window.activeRoomData);
+  }
+
   function initRacersFromRoom() {
     if (racersLayerEl) racersLayerEl.innerHTML = '';
     if (botGacukLayerEl) botGacukLayerEl.innerHTML = '';
+    lobbyPeerEls.clear();
 
     isMultiplayer = Boolean(window.firebaseClient && window.activePlayerRoomPin && window.activeRoomData);
     myPid = (window.firebaseClient && window.activePlayerRoomPin)
@@ -329,11 +536,7 @@
         ? window.activeRoomData.gameState.turnOrder
         : Object.values(playersMap).filter(Boolean).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0)).map((p) => p.id);
 
-      orderedEntries = gsOrder
-        .map((pid) => playersMap[pid])
-        .filter(Boolean);
-
-      // Pastikan local player selalu ada walau telat sync sesaat
+      orderedEntries = gsOrder.map((pid) => playersMap[pid]).filter(Boolean);
       if (!orderedEntries.some((p) => p.id === myPid)) {
         orderedEntries.unshift({ id: myPid, name: localName, avatar: localImg, score: 0, index: 0, gacukIndex: -1 });
       }
@@ -385,7 +588,7 @@
         };
         racers.push(player);
       } else {
-        const dom = createRemoteStageDom(rName, imgPath, palette);
+        const dom = createRemoteStageDom(rName, imgPath, palette, false);
         if (racersLayerEl && dom.stageEl) racersLayerEl.appendChild(dom.stageEl);
         const gacukEl = createRemoteGacukDom(palette);
         const remote = {
@@ -515,7 +718,10 @@
       r.stageEl.classList.toggle('has-shield', !!r.shield);
       r.stageEl.classList.toggle('is-on-fire', !!r.onFire);
       r.stageEl.classList.toggle('is-rank1', r.id === currentLeaderId);
-      r.stageEl.classList.toggle('is-active-turn', Boolean(activeTurnRacer && activeTurnRacer.id === r.id && phase !== 'over'));
+      r.stageEl.classList.toggle('is-active-turn', Boolean(activeTurnRacer && activeTurnRacer.id === r.id && phase !== 'over' && phase !== 'lobby'));
+      // Turunkan opasitas pemain lain yang berada di petak yang sama agar karaktermu tetap jelas!
+      const sameTile = Boolean(phase !== 'lobby' && phase !== 'idle' && r.isRemote && player && r.index === player.index);
+      r.stageEl.classList.toggle('is-same-tile-dim', sameTile);
     }
     if (r.nametagEl) {
       let label = r.name;
@@ -707,18 +913,22 @@
       const owner = ownerId ? getRacerById(ownerId) : null;
       const isMystery = mysteryTiles.has(idx);
       const isSawah = !!owner;
-      const isGacuk = player && idx === player.gacukIndex;
+      const isGacuk = phase !== 'lobby' && player && idx === player.gacukIndex;
       const isCurrent = isBoardLocked() && player && idx === player.index;
       const canThrowHere = phase === 'gacuk' && idx >= 1;
       const canClaimHere = playerClaiming && isTileClaimableBy(player, idx);
 
-      btn.classList.toggle('is-mystery', isMystery);
-      btn.classList.toggle('is-sawah', isSawah);
+      btn.classList.toggle('is-mystery', phase !== 'lobby' && isMystery);
+      btn.classList.toggle('is-sawah', phase !== 'lobby' && isSawah);
       btn.classList.toggle('is-gacuk', isGacuk);
       btn.classList.toggle('is-current', isCurrent);
       btn.classList.toggle('is-selectable', canThrowHere || canClaimHere);
 
-      if (owner) {
+      if (phase === 'lobby') {
+        btn.style.removeProperty('--sawah-fill');
+        btn.style.removeProperty('--sawah-border');
+        badge.style.display = 'none';
+      } else if (owner) {
         btn.style.setProperty('--sawah-fill', owner.sawahFill);
         btn.style.setProperty('--sawah-border', owner.sawahBorder);
         badge.textContent = `SAWAH ${owner.name}`;
@@ -740,7 +950,7 @@
 
     remoteRacers.forEach((r) => {
       if (!r.gacukEl) return;
-      if (r.gacukIndex >= 0 && TILES[r.gacukIndex]) {
+      if (phase !== 'lobby' && r.gacukIndex >= 0 && TILES[r.gacukIndex]) {
         const t = TILES[r.gacukIndex];
         r.gacukEl.style.display = 'block';
         r.gacukEl.style.left = (t.cx + r.slot.dx * 0.9).toFixed(2) + '%';
@@ -851,10 +1061,42 @@
   }
 
   function isBoardLocked() {
-    return isActive && phase !== 'idle' && phase !== 'gacuk';
+    return isActive && phase !== 'idle' && phase !== 'lobby' && phase !== 'gacuk';
   }
 
-  // ---- POWER-UPS ----
+  // ---- POWER-UP POP-UP & ACTIVATION ----
+  function hidePowerUpPopup() {
+    pendingPopupPuType = null;
+    if (puPopupTimer !== null) {
+      clearTimeout(puPopupTimer);
+      puPopupTimer = null;
+    }
+    if (puPopupEl) puPopupEl.classList.remove('active');
+  }
+
+  function showPowerUpPopup(type, badgeText, allowUseBtn = false, durationMs = 4500) {
+    if (!puPopupEl || !POWERUPS[type]) return;
+    const pu = POWERUPS[type];
+    if (puPopupTimer !== null) {
+      clearTimeout(puPopupTimer);
+      puPopupTimer = null;
+    }
+    pendingPopupPuType = allowUseBtn ? type : null;
+    if (puPopupIconEl) puPopupIconEl.innerHTML = pu.svg;
+    if (puPopupBadgeEl) puPopupBadgeEl.textContent = badgeText || 'POWER-UP!';
+    if (puPopupTitleEl) puPopupTitleEl.textContent = `[${pu.key}] ${pu.label}`;
+    if (puPopupDescEl) puPopupDescEl.textContent = pu.desc;
+    if (puPopupActionsEl) puPopupActionsEl.style.display = allowUseBtn ? 'flex' : 'none';
+
+    puPopupEl.classList.remove('active');
+    void puPopupEl.offsetWidth;
+    puPopupEl.classList.add('active');
+
+    puPopupTimer = setTimeout(() => {
+      hidePowerUpPopup();
+    }, durationMs);
+  }
+
   function grantPowerUp(r, forcedType = null, source = '') {
     if (!r || r.isRemote) return;
     const type = forcedType || POWERUP_KEYS[Math.floor(Math.random() * POWERUP_KEYS.length)];
@@ -866,6 +1108,7 @@
     playTone(720, 'triangle', 0.07, 0.1);
     spawnFloat(r, `+${pu.label}`, pu.color);
     broadcastEventFeed(`${r.name} dapat ${pu.label} (${source})`, pu.color);
+    showPowerUpPopup(type, `DAPAT DARI ${String(source || 'ARENA').toUpperCase()}!`, true, 4800);
     syncBoardVisuals();
   }
 
@@ -918,6 +1161,7 @@
 
     initAudio();
     playSuccessChime();
+    showPowerUpPopup(type, 'POWER-UP DIAKTIFKAN!', false, 2000);
     syncBoardVisuals();
     return true;
   }
@@ -956,7 +1200,6 @@
       }
       window.firebaseClient.patchGameState(window.activePlayerRoomPin, payload).catch(() => {});
     } else {
-      // Solo practice (tanpa bot): giliran lokal berlanjut
       addTimer(() => {
         if (isActive && phase !== 'over') {
           startLocalSoloTurn();
@@ -1124,7 +1367,7 @@
     player.state = 'quiz';
     const { totalMs, debuffPct } = computeEffectiveQuizTime(player);
     if (isMultiplayer && debuffPct > 0) {
-      syncPlayerToFirebase(false); // bersihkan timeCuts setelah dipakai
+      syncPlayerToFirebase(false);
     }
 
     const q = pickRandomEngklekQuestion(usedQuestionIds);
@@ -1264,7 +1507,12 @@
 
   // ---- REAL-TIME ROOM SYNC FROM FIREBASE ----
   function onRoomUpdate(room) {
-    if (!isActive || !room || !isMultiplayer) return;
+    if (!isActive || !room) return;
+    if (phase === 'lobby') {
+      syncLobbyPeersFromRoom(room);
+      return;
+    }
+    if (!isMultiplayer) return;
 
     const gs = room.gameState || {};
     if (Array.isArray(gs.mysteryTiles)) {
@@ -1311,7 +1559,6 @@
       }
     });
 
-    // Update timeCuts yang masuk ke local player (misalnya kena Sabotase dari pemain lain!)
     if (player && playersMap[myPid] && Array.isArray(playersMap[myPid].timeCuts)) {
       if (playersMap[myPid].timeCuts.length > player.timeCuts.length) {
         const added = playersMap[myPid].timeCuts.slice(player.timeCuts.length);
@@ -1321,7 +1568,6 @@
       }
     }
 
-    // Jika sedang di fase gacuk, cek apakah SEMUA pemain asli sudah melempar Gacuk
     if ((phase === 'gacuk' || phase === 'throwing') && gs.phase === 'gacuk' && !gacukPromoteSent) {
       const allReady = racers.length > 0 && racers.every((r) => r.gacukIndex >= 1);
       if (allReady && turnOrder[0] === myPid) {
@@ -1335,7 +1581,6 @@
       }
     }
 
-    // Ketika semua siap dan Host / gameState pindah ke 'racing', jalankan countdown 3-2-1-GO bersama!
     if (gs.phase === 'racing' && !raceStartedStarted && phase !== 'over') {
       raceStartedStarted = true;
       runCountdown(() => {
@@ -1397,10 +1642,7 @@
             : `Semua Gacuk siap! Memulai permainan bersama...`,
           'gold'
         );
-        // Cek apakah ini yang terakhir lempar
-        if (window.activeRoomData) {
-          onRoomUpdate(window.activeRoomData);
-        }
+        if (window.activeRoomData) onRoomUpdate(window.activeRoomData);
       } else {
         showHudMsg(`Gacuk di Petak ${hitIdx + 1}! Bersiap mulai...`, 'gold');
         addTimer(() => {
@@ -1532,7 +1774,6 @@
         playFanfare();
       }
 
-      // Pengaman jika pemain yang sedang giliran terputus / AFK terlalu lama (> baseQuiz + 18 detik)
       if (isMultiplayer && activeTurnRacer && activeTurnRacer.id !== myPid && turnStartedAtWall > 0) {
         const stallLimitMs = getBaseQuizTimeMs() + 18000;
         if (Date.now() - turnStartedAtWall > stallLimitMs && afkRecoverySentSeq !== currentTurnSeq) {
@@ -1570,6 +1811,7 @@
     phase = 'over';
     activeTurnRacer = null;
     clearAllTimers();
+    hidePowerUpPopup();
     if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
 
     if (timerValEl) timerValEl.textContent = '0:00';
@@ -1596,6 +1838,7 @@
     waitingForHostPodium = false;
     clearAllTimers();
     hideCountdown();
+    hidePowerUpPopup();
     if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
     isActive = false;
     phase = 'idle';
@@ -1640,7 +1883,7 @@
 
     if (typeof openPodiumScreen === 'function') {
       openPodiumScreen({
-        pin: window.activePlayerRoomPin || (typeof hostSetupState !== 'undefined' && hostSetupState.pin) || '4028-SE',
+        pin: window.activePlayerRoomPin || (typeof hostSetupState !== 'undefined' && hostSetupState.pin) || '482915',
         modeLabel: (window.activeRoomData && window.activeRoomData.mode) || 'ENGKLEK ARENA',
         totalQuestions: Math.max(1, answeredCount),
         answeredCount: Math.max(1, answeredCount),
@@ -1660,6 +1903,7 @@
   function enter() {
     clearAllTimers();
     hideCountdown();
+    hidePowerUpPopup();
     if (feverGlowEl) feverGlowEl.classList.remove('active');
     if (feverBannerEl) feverBannerEl.style.display = 'none';
     if (gacukStoneEl) gacukStoneEl.classList.remove('active');
@@ -1682,19 +1926,42 @@
     afkRecoverySentSeq = -1;
     gameMs = getGameDurationMs();
 
+    setChromeMode('match');
     buildBoardDom();
     initRacersFromRoom();
 
-    if (isMultiplayer && window.activeRoomData && window.activeRoomData.gameState && Array.isArray(window.activeRoomData.gameState.mysteryTiles)) {
-      mysteryTiles = new Set(window.activeRoomData.gameState.mysteryTiles.map(Number));
+    if (typeof syncMobileGamepadVisibility === 'function') syncMobileGamepadVisibility();
+
+    const gs = (isMultiplayer && window.activeRoomData && window.activeRoomData.gameState) || null;
+    if (gs && Array.isArray(gs.mysteryTiles)) {
+      mysteryTiles = new Set(gs.mysteryTiles.map(Number));
     } else {
       pickLocalMysteryTiles();
+    }
+    if (gs && gs.sawahOwner && typeof gs.sawahOwner === 'object') {
+      Object.entries(gs.sawahOwner).forEach(([k, oid]) => {
+        if (oid) sawahOwner.set(Number(k), oid);
+      });
     }
 
     const initRem = getSharedMatchRemainingMs();
     if (timerValEl) {
       timerValEl.textContent = fmtTime(initRem);
       timerValEl.classList.remove('is-fever');
+    }
+
+    // Pemulihan refresh di tengah pertandingan (jika gameState.phase sudah 'racing')
+    if (isMultiplayer && gs && gs.phase === 'racing') {
+      raceStartedStarted = true;
+      if (player && player.gacukIndex >= 1 && gacukStoneEl && TILES[player.gacukIndex]) {
+        gacukStoneEl.classList.add('active');
+        gacukStoneEl.style.left = TILES[player.gacukIndex].cx.toFixed(2) + '%';
+        gacukStoneEl.style.top = (TILES[player.gacukIndex].cy + 2).toFixed(2) + '%';
+      }
+      startRaceClock();
+      applyTurnFromGameState(gs);
+      syncBoardVisuals();
+      return;
     }
 
     renderMiniLeaderboard();
@@ -1709,7 +1976,6 @@
     }
 
     if (isMultiplayer) {
-      // Pastikan pemain yang sudah telat >10s otomatis lempar gacuk agar mulai bareng
       addTimer(() => {
         if (isActive && phase === 'gacuk') {
           const targetTile = TILES[2] || TILES[1];
@@ -1726,6 +1992,8 @@
     waitingForHostPodium = false;
     clearAllTimers();
     hideCountdown();
+    hidePowerUpPopup();
+    if (guideModalEl) guideModalEl.classList.remove('open');
     if (typeof stopQuestionTimers === 'function') stopQuestionTimers();
     isActive = false;
     phase = 'idle';
@@ -1744,12 +2012,14 @@
     }
     if (racersLayerEl) racersLayerEl.innerHTML = '';
     if (botGacukLayerEl) botGacukLayerEl.innerHTML = '';
+    lobbyPeerEls.clear();
     if (gacukStoneEl) gacukStoneEl.classList.remove('active');
     if (statusStripEl) statusStripEl.innerHTML = '';
     if (miniLbEl) miniLbEl.innerHTML = '';
     if (eventFeedEl) eventFeedEl.innerHTML = '';
   }
 
+  // ---- POWER-UP, GUIDE MODAL, & LOBBY EVENT HANDLERS ----
   [
     [puDoubleBtn, 'double'],
     [puShieldBtn, 'shield'],
@@ -1763,12 +2033,62 @@
     });
   });
 
+  if (puPopupUseBtn) {
+    puPopupUseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isActive || !player || !pendingPopupPuType) return;
+      const type = pendingPopupPuType;
+      hidePowerUpPopup();
+      usePowerUp(player, type);
+    });
+  }
+
+  if (puPopupCloseBtn) {
+    puPopupCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hidePowerUpPopup();
+    });
+  }
+
+  if (lobbyCharBtn) {
+    lobbyCharBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      initAudio();
+      playTone(540, 'triangle', 0.05, 0.08);
+      if (typeof openCharModalAnimated === 'function') openCharModalAnimated();
+    });
+  }
+
+  const closeGuideModal = () => {
+    if (guideModalEl) guideModalEl.classList.remove('open');
+  };
+
+  if (guideBtn && guideModalEl) {
+    guideBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      initAudio();
+      playTone(580, 'triangle', 0.05, 0.08);
+      guideModalEl.classList.add('open');
+    });
+  }
+  if (guideCloseBtn) guideCloseBtn.addEventListener('click', (e) => { e.stopPropagation(); closeGuideModal(); });
+  if (guideOkBtn) guideOkBtn.addEventListener('click', (e) => { e.stopPropagation(); closeGuideModal(); });
+  if (guideModalEl) {
+    guideModalEl.addEventListener('click', (e) => {
+      if (e.target === guideModalEl) closeGuideModal();
+    });
+  }
+
   if (finishBtn) {
     finishBtn.style.display = 'none';
   }
 
   window.addEventListener('keydown', (e) => {
-    if (!isActive || !player) return;
+    if (e.key === 'Escape' && guideModalEl && guideModalEl.classList.contains('open')) {
+      closeGuideModal();
+      return;
+    }
+    if (!isActive || !player || phase === 'lobby') return;
     if (!sceneTopDownEngklek || !sceneTopDownEngklek.classList.contains('active')) return;
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable)) return;
@@ -1786,6 +2106,8 @@
   });
 
   window.engklekGame = {
+    enterLobby,
+    refreshLocalLobbyAppearance,
     enter,
     exit,
     onRoomUpdate,

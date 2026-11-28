@@ -735,7 +735,7 @@ if (backToLivingSaungBtn) {
 
 if (sceneTopDownEngklek) {
   sceneTopDownEngklek.addEventListener('click', (e) => {
-    if (e.target.closest('#backToLivingSaungBtn') || e.target.closest('.emoji-hud-wrap') || e.target.closest('.mobile-gamepad') || e.target.closest('#engklekHudTop') || e.target.closest('#engklekPowerUpBar') || e.target.closest('#engklekLeftPanel')) return;
+    if (e.target.closest('#backToLivingSaungBtn') || e.target.closest('.emoji-hud-wrap') || e.target.closest('.mobile-gamepad') || e.target.closest('#engklekHudTop') || e.target.closest('#engklekPowerUpBar') || e.target.closest('#engklekLeftPanel') || e.target.closest('#engklekLobbyTopBar') || e.target.closest('#engklekGuideBtn') || e.target.closest('#engklekGuideModal') || e.target.closest('#engklekPowerUpPopup')) return;
     const rect = sceneTopDownEngklek.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * 100;
     const clickY = ((e.clientY - rect.top) / rect.height) * 100;

@@ -29,7 +29,7 @@ function buildSimulatedMatchResults() {
   const localAvatar = currentSelectedImg || 'assets/characters/char_male.png';
   const sampleQs = ENGKLEK_QUESTION_BANK.slice(0, 3);
   return {
-    pin: hostSetupState.pin || '4028-SE',
+    pin: hostSetupState.pin || '482915',
     modeLabel: hostSetupState.mode || 'ENGKLEK',
     totalQuestions: 10,
     answeredCount: 10,
@@ -54,7 +54,12 @@ function buildSimulatedMatchResults() {
 
 function returnToJoinFromResults() {
   if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
-  if (window.firebaseClient) window.firebaseClient.stopListening();
+  if (window.firebaseClient) {
+    window.firebaseClient.stopListening();
+    if (typeof window.firebaseClient.clearActiveSession === 'function') {
+      window.firebaseClient.clearActiveSession();
+    }
+  }
   window.activePlayerRoomPin = null;
   window.activeRoomData = null;
   if (scenePodium) scenePodium.classList.remove('active');

@@ -62,7 +62,7 @@
 
       <form onsubmit="return false;">
         <div class="s1-input-wrapper" id="s1InputWrapper">
-          <input type="text" id="codeField" class="pixel-input s1-pixel-input" placeholder="Enter a join code" autocomplete="off" spellcheck="false" maxlength="20">
+          <input type="text" id="codeField" class="pixel-input s1-pixel-input" placeholder="Masukkan PIN angka" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="12">
           <button type="button" class="s1-search-btn" id="s1SearchBtn" title="Cari / Join">
             <svg class="s1-search-icon" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="10.5" cy="10.5" r="6.5"/>
@@ -450,7 +450,7 @@
 
       <header class="host-topbar">
         <img src="assets/props/logo_sunda_empire.png" alt="Sunda Empire" class="host-top-logo">
-        <button type="button" class="host-pin-btn host-clickable" id="hostPinBtn" title="Klik untuk salin PIN Sesi">PIN: 4028-SE</button>
+        <button type="button" class="host-pin-btn host-clickable" id="hostPinBtn" title="Klik untuk salin PIN Sesi">PIN: 482915</button>
 
         <div class="host-join-plaque">
           <span class="host-join-kicker">JOIN AT:</span>
@@ -542,7 +542,7 @@
             <strong style="font-size:15.5px;color:#351d07;">Undang Pemain Bergabung</strong>
             <button type="button" class="host-px-btn is-parchment" id="hostShareCloseBtn" style="padding:5px 11px;font-size:12px;">Tutup</button>
           </div>
-          <div class="host-share-pin-box" id="hostSharePinText">4028-SE</div>
+          <div class="host-share-pin-box" id="hostSharePinText">482915</div>
           <div style="font-size:12px;color:#4b2d0e;line-height:1.35;">
             Minta pemain membuka website ini lalu masukkan <strong>Kode PIN</strong> di atas, atau kirimkan link langsung:
           </div>
@@ -795,6 +795,64 @@
       <div class="engklek-left-panel" id="engklekLeftPanel">
         <div class="engklek-mini-lb" id="engklekMiniLb" aria-label="Klasemen Sementara"></div>
         <div class="engklek-event-feed" id="engklekEventFeed" aria-live="polite"></div>
+      </div>
+
+      <!-- HUD Waiting Room Free-Roam Engklek (muncul sebelum Host menekan MULAI) -->
+      <div class="engklek-lobby-topbar" id="engklekLobbyTopBar" style="display:none;">
+        <div class="engklek-lobby-status-pill" id="engklekLobbyStatusText">PIN 482915 • Menunggu Host...</div>
+        <button type="button" class="engklek-hud-btn is-gold" id="engklekLobbyCharBtn" title="Ubah Karakter / Nama">Ganti Karakter</button>
+      </div>
+
+      <!-- Tombol Guide Alur Game (Kiri Atas di bawah tombol Kembali) -->
+      <button type="button" class="engklek-guide-btn" id="engklekGuideBtn" title="Lihat Panduan & Alur Permainan Engklek">? Cara Main</button>
+
+      <!-- Modal Guide Mekanik Game Engklek (Style Sunda Parchment) -->
+      <div class="engklek-guide-modal" id="engklekGuideModal" role="dialog" aria-modal="true" aria-labelledby="engklekGuideTitle">
+        <div class="parchment-panel engklek-guide-card">
+          <div class="engklek-guide-head">
+            <strong id="engklekGuideTitle">Panduan Bermain Engklek Arena</strong>
+            <button type="button" class="host-px-btn is-parchment" id="engklekGuideCloseBtn" style="padding:4px 10px;font-size:12px;">Tutup</button>
+          </div>
+          <div class="engklek-guide-list">
+            <div class="engklek-guide-item">
+              <span class="engklek-guide-num">1</span>
+              <div><strong>Lempar Gacuk Bersama:</strong> Saat game mulai, klik petak <strong>2–10</strong> untuk melempar batumu. Petak yang ada batumu dilewati saat melompat!</div>
+            </div>
+            <div class="engklek-guide-item">
+              <span class="engklek-guide-num">2</span>
+              <div><strong>Giliran Berurutan &amp; ON FIRE:</strong> Semua pemain di room bermain bergantian secara adil. Jawab cepat untuk bonus poin, dan <strong>3x benar beruntun</strong> menyalakan <strong>ON FIRE (+25% poin)</strong>!</div>
+            </div>
+            <div class="engklek-guide-item">
+              <span class="engklek-guide-num">3</span>
+              <div><strong>Puncak &amp; Klaim Sawah PvP:</strong> Tiba di Petak 10 (Puncak) memberi <strong>+150 poin</strong> + <strong>1 Power-Up</strong>, lalu pilih 1 petak sebagai <strong>Sawah</strong>. Lawan yang menginjak Sawahmu kehilangan 40 poin &amp; waktunya terpotong!</div>
+            </div>
+            <div class="engklek-guide-item">
+              <span class="engklek-guide-num">4</span>
+              <div><strong>Mystery Tile <code>?</code> &amp; Power-Up [1][2][3]:</strong> Injak petak emas <strong>?</strong> untuk Power-Up acak: <strong>[1] Poin x2</strong>, <strong>[2] Perisai</strong> (tahan salah &amp; Sawah lawan), <strong>[3] Sabotase</strong> (-30% timer Rank 1).</div>
+            </div>
+            <div class="engklek-guide-item">
+              <span class="engklek-guide-num">5</span>
+              <div><strong>Fever Time (30 Detik Terakhir):</strong> Semua poin otomatis <strong>2x lipat</strong> sampai waktu habis dan seluruh pemain masuk <strong>Podium Juara</strong> bersama!</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+            <button type="button" class="host-px-btn is-green" id="engklekGuideOkBtn" style="padding:7px 16px;font-size:12.5px;">Siap Bermain!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pop-up Power-Up Saat Dapat / Aktif -->
+      <div class="engklek-powerup-popup" id="engklekPowerUpPopup" aria-live="polite">
+        <div class="engklek-pu-popup-icon" id="engklekPuPopupIcon"></div>
+        <div class="engklek-pu-popup-body">
+          <div class="engklek-pu-popup-badge" id="engklekPuPopupBadge">POWER-UP BARU!</div>
+          <div class="engklek-pu-popup-title" id="engklekPuPopupTitle">Poin x2</div>
+          <div class="engklek-pu-popup-desc" id="engklekPuPopupDesc">Menggandakan poin jawaban benar berikutnya.</div>
+          <div class="engklek-pu-popup-actions" id="engklekPuPopupActions">
+            <button type="button" class="host-px-btn is-green" id="engklekPuPopupUseBtn" style="padding:5px 11px;font-size:11.5px;">Pakai Sekarang</button>
+            <button type="button" class="host-px-btn is-parchment" id="engklekPuPopupCloseBtn" style="padding:5px 10px;font-size:11.5px;">Simpan</button>
+          </div>
+        </div>
       </div>
 
       <!-- HUD Atas: Timer Match, Fever Banner, Buff Strip, Status & Aksi -->
