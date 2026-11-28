@@ -2315,12 +2315,14 @@
 
 .hs-subpanel {
   position: absolute;
-  top: 22.0%;
-  height: 68.5%;
-  padding: 8px 10px;
+  top: 21.5%;
+  height: 70.0%;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 4px;
+  overflow: hidden;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   color: #2f1806;
@@ -2333,30 +2335,30 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #2b1504;
   border-bottom: 1.5px solid rgba(90, 56, 20, 0.24);
-  padding-bottom: 4px;
+  padding-bottom: 3px;
   text-transform: uppercase;
   letter-spacing: 0.2px;
 }
 
-.hs-rule-section { display: flex; flex-direction: column; gap: 5px; }
+.hs-rule-section { display: flex; flex-direction: column; gap: 3px; }
 
 .hs-rule-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 11.2px;
+  gap: 4px;
+  font-size: 10px;
   font-weight: 800;
   color: #351b06;
   text-transform: uppercase;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
-.hs-rule-val { color: #396914; font-size: 11.2px; font-weight: 800; }
+.hs-rule-val { color: #396914; font-size: 10px; font-weight: 800; white-space: nowrap; }
 
 .setup-pill-row {
   display: grid;
@@ -2375,18 +2377,20 @@
 }
 
 .setup-opt-pill {
-  padding: 5px 3px;
+  padding: 3.5px 2px;
   border-radius: 5px;
   border: 1.5px solid #bda968;
   background: #efe9a5;
   color: #3b280b;
   font-family: inherit;
-  font-size: 10.2px;
+  font-size: 9.4px;
   font-weight: 800;
   cursor: pointer;
   text-align: center;
-  line-height: 1.15;
+  line-height: 1.1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .setup-opt-pill:hover { filter: brightness(1.04); }

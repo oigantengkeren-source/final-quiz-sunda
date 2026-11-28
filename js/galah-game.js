@@ -21,13 +21,14 @@
   const QUIZ_TIME_DEFAULT_MS = 12000;
   const PANIC_MS = 3000;
 
-  const PLAYER_BASE_SPEED = 15.8;
+  const PLAYER_BASE_SPEED = 15.6;
+  const DEFENDER_BASE_MULTIPLIER = 1.12; // Penjaga sedikit lebih cepat daripada penyerang
   const DASH_MULTIPLIER = 1.72;
   const DASH_DURATION_MS = 460;
   const DASH_COOLDOWN_MS = 2600;
 
-  const SERGAP_DURATION_MS = 460;
-  const SERGAP_COOLDOWN_MS = 1700;
+  const SERGAP_DURATION_MS = 480;
+  const SERGAP_COOLDOWN_MS = 1750;
   const TAG_RADIUS_BASE = 3.85;
   const TAG_RADIUS_SERGAP = 7.1;
   const SPAWN_GRACE_MS = 2000;
@@ -166,6 +167,7 @@
   const keyInput = { up: false, down: false, left: false, right: false };
   const mobileInput = { up: false, down: false, left: false, right: false };
   let clickTarget = null;
+  let defenderPath = [];
 
   function addTimer(fn, ms) {
     const id = setTimeout(() => {
@@ -388,10 +390,10 @@
         actionBtn.style.display = 'none';
       } else {
         actionBtn.style.display = 'inline-flex';
-        const baseLabel = isAtt ? 'Kecoh! (Spasi)' : 'Sergap! (Spasi)';
+        const baseLabel = isAtt ? 'Kecoh! (Spasi)' : 'Dash Sergap! (Spasi)';
         const rem = Math.max(0, actionCooldownUntil - now);
         if (rem > 0) {
-          actionBtn.textContent = `${isAtt ? 'Kecoh' : 'Sergap'} (${(rem / 1000).toFixed(1)}s)`;
+          actionBtn.textContent = `${isAtt ? 'Kecoh' : 'Dash Sergap'} (${(rem / 1000).toFixed(1)}s)`;
           actionBtn.classList.add('is-cooldown');
         } else {
           actionBtn.textContent = baseLabel;
@@ -855,6 +857,7 @@
 
     const now = Date.now();
     clickTarget = null;
+    defenderPath = [];
     graceUntil = now + SPAWN_GRACE_MS;
     sessionGraceIgnoreSpectateUntil = now + 2600;
     sessionEndAt = (Number(gs.sessionEndAt) > now + 3000) ? Number(gs.sessionEndAt) : (now + getSessionDurationMs());
@@ -952,6 +955,7 @@
 
     const now = Date.now();
     clickTarget = null;
+    defenderPath = [];
     graceUntil = now + SPAWN_GRACE_MS;
     sessionEndAt = now + getSessionDurationMs();
     quizPausedAt = 0;
@@ -1166,72 +1170,167 @@
     renderUnitDom(playerUnit, moved, nowPerf);
   }
 
-  function findNearestXLine(x) {
-    let best = X_LINES[0];
+  function findNearestXLineIndex(x) {
+    let bestIdx = 0;
     let bestDist = Infinity;
     for (let i = 0; i < X_LINES.length; i++) {
       const d = Math.abs(x - X_LINES[i]);
       if (d < bestDist) {
         bestDist = d;
-        best = X_LINES[i];
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function findNearestXLine(x) {
+    return X_LINES[findNearestXLineIndex(x)];
+  }
+
+  function projectToDefenderGrid(cx, cy) {
+    const clampedY = clamp(cy, COURT_Y_MIN, COURT_Y_MAX);
+    const clampedX = clamp(cx, X_LINES[0], X_LINES[3]);
+    let best = {
+      type: 'horiz',
+      lineIdx: -1,
+      x: clampedX,
+      y: Y_MID,
+      dist: Math.hypot(cx - clampedX, cy - Y_MID)
+    };
+    for (let i = 0; i < X_LINES.length; i++) {
+      const lx = X_LINES[i];
+      const d = Math.hypot(cx - lx, cy - clampedY);
+      if (d < best.dist) {
+        best = { type: 'vert', lineIdx: i, x: lx, y: clampedY, dist: d };
       }
     }
     return best;
   }
 
+  function buildDefenderGridPath(fromX, fromY, dest) {
+    if (!dest) return [];
+    const nearHoriz = Math.abs(fromY - Y_MID) <= 0.6;
+    const nearestIdx = findNearestXLineIndex(fromX);
+    const nearestLineX = X_LINES[nearestIdx];
+    const nearVert = Math.abs(fromX - nearestLineX) <= 0.6;
+
+    // Jika sedang tepat di persimpangan, bisa langsung memilih cabang tujuan
+    if (nearVert && nearHoriz) {
+      if (dest.type === 'horiz') return [{ x: dest.x, y: Y_MID }];
+      if (dest.lineIdx === nearestIdx) return [{ x: dest.x, y: dest.y }];
+      return [{ x: dest.x, y: Y_MID }, { x: dest.x, y: dest.y }];
+    }
+
+    const startOnHoriz = nearHoriz && !nearVert;
+    if (startOnHoriz) {
+      if (dest.type === 'horiz') {
+        return [{ x: dest.x, y: Y_MID }];
+      }
+      return [
+        { x: dest.x, y: Y_MID },
+        { x: dest.x, y: dest.y }
+      ];
+    }
+
+    // Sedang di garis vertikal `nearestIdx`
+    if (dest.type === 'vert' && dest.lineIdx === nearestIdx) {
+      return [{ x: nearestLineX, y: dest.y }];
+    }
+    if (dest.type === 'horiz') {
+      return [
+        { x: nearestLineX, y: Y_MID },
+        { x: dest.x, y: Y_MID }
+      ];
+    }
+    return [
+      { x: nearestLineX, y: Y_MID },
+      { x: dest.x, y: Y_MID },
+      { x: dest.x, y: dest.y }
+    ];
+  }
+
   function movePlayerDefender(dt, now, nowPerf) {
     if (!playerUnit) return;
     let { dx, dy } = getMergedInputVector();
-    const speed = now < speedBoostUntil ? PLAYER_BASE_SPEED * 1.48 : PLAYER_BASE_SPEED * 1.05;
-
-    if (dx === 0 && dy === 0 && clickTarget) {
-      const distX = clickTarget.x - playerUnit.x;
-      const distY = clickTarget.y - playerUnit.y;
-      if (Math.hypot(distX, distY) < 0.8) {
-        clickTarget = null;
-      } else {
-        if (Math.abs(distX) >= Math.abs(distY)) dx = distX > 0 ? 1 : -1;
-        else dy = distY > 0 ? 1 : -1;
-      }
-    } else if (dx !== 0 || dy !== 0) {
-      clickTarget = null;
-    }
+    let speed = now < speedBoostUntil
+      ? PLAYER_BASE_SPEED * DEFENDER_BASE_MULTIPLIER * 1.45
+      : PLAYER_BASE_SPEED * DEFENDER_BASE_MULTIPLIER;
+    if (now < actionActiveUntil) speed *= DASH_MULTIPLIER;
+    playerUnit.el.classList.toggle('is-dashing', now < actionActiveUntil);
 
     const prevX = playerUnit.x;
     const prevY = playerUnit.y;
 
-    if (dx !== 0 && dy === 0) {
-      if (Math.abs(playerUnit.y - Y_MID) <= 3.6) {
-        playerUnit.y = Y_MID;
-        playerUnit.x = clamp(playerUnit.x + dx * speed * dt, X_LINES[0], X_LINES[3]);
+    if (dx !== 0 || dy !== 0) {
+      clickTarget = null;
+      defenderPath = [];
+
+      if (dx !== 0 && dy === 0) {
+        if (Math.abs(playerUnit.y - Y_MID) <= 3.6) {
+          playerUnit.y = Y_MID;
+          playerUnit.x = clamp(playerUnit.x + dx * speed * dt, X_LINES[0], X_LINES[3]);
+        } else {
+          playerUnit.x = findNearestXLine(playerUnit.x);
+          const dirToMid = playerUnit.y < Y_MID ? 1 : -1;
+          const step = Math.min(Math.abs(Y_MID - playerUnit.y), speed * dt);
+          playerUnit.y += dirToMid * step;
+        }
+      } else if (dy !== 0 && dx === 0) {
+        const nearestLine = findNearestXLine(playerUnit.x);
+        if (Math.abs(playerUnit.x - nearestLine) <= 3.6) {
+          playerUnit.x = nearestLine;
+          playerUnit.y = clamp(playerUnit.y + dy * speed * dt, COURT_Y_MIN, COURT_Y_MAX);
+        } else {
+          playerUnit.y = Y_MID;
+          const dirToLine = playerUnit.x < nearestLine ? 1 : -1;
+          const step = Math.min(Math.abs(nearestLine - playerUnit.x), speed * dt);
+          playerUnit.x += dirToLine * step;
+        }
       } else {
-        playerUnit.x = findNearestXLine(playerUnit.x);
-        const dirToMid = playerUnit.y < Y_MID ? 1 : -1;
-        const step = Math.min(Math.abs(Y_MID - playerUnit.y), speed * dt);
-        playerUnit.y += dirToMid * step;
+        const nearMid = Math.abs(playerUnit.y - Y_MID) <= 3.6;
+        const nearestLine = findNearestXLine(playerUnit.x);
+        const nearVert = Math.abs(playerUnit.x - nearestLine) <= 3.6;
+        if (nearMid && !nearVert) {
+          playerUnit.y = Y_MID;
+          playerUnit.x = clamp(playerUnit.x + dx * speed * dt, X_LINES[0], X_LINES[3]);
+        } else {
+          playerUnit.x = nearestLine;
+          playerUnit.y = clamp(playerUnit.y + dy * speed * dt, COURT_Y_MIN, COURT_Y_MAX);
+        }
       }
-    } else if (dy !== 0 && dx === 0) {
-      const nearestLine = findNearestXLine(playerUnit.x);
-      if (Math.abs(playerUnit.x - nearestLine) <= 3.6) {
-        playerUnit.x = nearestLine;
-        playerUnit.y = clamp(playerUnit.y + dy * speed * dt, COURT_Y_MIN, COURT_Y_MAX);
-      } else {
-        playerUnit.y = Y_MID;
-        const dirToLine = playerUnit.x < nearestLine ? 1 : -1;
-        const step = Math.min(Math.abs(nearestLine - playerUnit.x), speed * dt);
-        playerUnit.x += dirToLine * step;
+    } else if (defenderPath.length > 0) {
+      let budget = speed * dt;
+      while (defenderPath.length > 0 && budget > 0.001) {
+        const wp = defenderPath[0];
+        const diffX = wp.x - playerUnit.x;
+        const diffY = wp.y - playerUnit.y;
+        const dist = Math.hypot(diffX, diffY);
+        if (dist <= 0.15) {
+          playerUnit.x = wp.x;
+          playerUnit.y = wp.y;
+          defenderPath.shift();
+          continue;
+        }
+        // Gerak ortogonal menyusuri garis tanpa memotong rumput
+        if (Math.abs(diffX) >= Math.abs(diffY)) {
+          const moveX = Math.min(Math.abs(diffX), budget);
+          playerUnit.x += Math.sign(diffX) * moveX;
+          playerUnit.y = wp.y;
+          budget -= moveX;
+        } else {
+          const moveY = Math.min(Math.abs(diffY), budget);
+          playerUnit.y += Math.sign(diffY) * moveY;
+          playerUnit.x = wp.x;
+          budget -= moveY;
+        }
+        if (Math.hypot(wp.x - playerUnit.x, wp.y - playerUnit.y) <= 0.15) {
+          playerUnit.x = wp.x;
+          playerUnit.y = wp.y;
+          defenderPath.shift();
+        }
+        break;
       }
-    } else if (dx !== 0 && dy !== 0) {
-      const nearMid = Math.abs(playerUnit.y - Y_MID) <= 3.6;
-      const nearestLine = findNearestXLine(playerUnit.x);
-      const nearVert = Math.abs(playerUnit.x - nearestLine) <= 3.6;
-      if (nearMid && !nearVert) {
-        playerUnit.y = Y_MID;
-        playerUnit.x = clamp(playerUnit.x + dx * speed * dt, X_LINES[0], X_LINES[3]);
-      } else {
-        playerUnit.x = nearestLine;
-        playerUnit.y = clamp(playerUnit.y + dy * speed * dt, COURT_Y_MIN, COURT_Y_MAX);
-      }
+      if (defenderPath.length === 0) clickTarget = null;
     }
 
     const moved = Math.hypot(playerUnit.x - prevX, playerUnit.y - prevY) > 0.02;
@@ -1241,7 +1340,7 @@
 
   function stepGuardsAI(dt, now, nowPerf) {
     if (isMultiplayer) return;
-    const speed = role === 'penyerang' ? 12.8 : 11.2;
+    const speed = role === 'penyerang' ? 14.0 : 12.2;
 
     guardUnits.forEach((g) => {
       const prevX = g.x;
@@ -2039,7 +2138,8 @@
       actionCooldownUntil = now + SERGAP_COOLDOWN_MS;
       if (typeof playWhooshSfx === 'function') playWhooshSfx();
       else playTone(480, 'sawtooth', 0.07, 0.09);
-      spawnShockwave(playerUnit.x, playerUnit.y - 2, '#ff7675');
+      spawnShockwave(playerUnit.x, playerUnit.y - 2, '#48c9b0');
+      burstParticles(playerUnit.x, playerUnit.y - 2, ['#48c9b0', '#ffd84d', '#ffffff']);
       playerUnit.el.classList.remove('is-sergap');
       void playerUnit.el.offsetWidth;
       playerUnit.el.classList.add('is-sergap');
@@ -2088,7 +2188,7 @@
   }
 
   function getActionLabel() {
-    return role === 'penyerang' ? 'KECOH!' : 'SERGAP!';
+    return role === 'penyerang' ? 'KECOH!' : 'DASH SERGAP!';
   }
 
   function gameLoop(ts) {
@@ -2305,6 +2405,7 @@
     mobileInput.right = Boolean(dirs && dirs.right);
     if (mobileInput.up || mobileInput.down || mobileInput.left || mobileInput.right) {
       clickTarget = null;
+      defenderPath = [];
     }
   }
 
@@ -2340,6 +2441,7 @@
     if (k === 's' || k === 'arrowdown')  { keyInput.down = true;  handled = true; }
     if (handled) {
       clickTarget = null;
+      defenderPath = [];
       initAudio();
       e.preventDefault();
     }
@@ -2364,13 +2466,26 @@
       const rect = scene3El.getBoundingClientRect();
       const cx = ((e.clientX - rect.left) / rect.width) * 100;
       const cy = ((e.clientY - rect.top) / rect.height) * 100;
-      clickTarget = { x: cx, y: cy };
       initAudio();
+
+      let rx = cx;
+      let ry = cy;
+      if (role === 'penjaga' && playerUnit) {
+        const dest = projectToDefenderGrid(cx, cy);
+        defenderPath = buildDefenderGridPath(playerUnit.x, playerUnit.y, dest);
+        clickTarget = { x: dest.x, y: dest.y };
+        rx = dest.x;
+        ry = dest.y;
+        spawnShockwave(rx, ry, '#48c9b0');
+      } else {
+        defenderPath = [];
+        clickTarget = { x: cx, y: cy };
+      }
 
       const ripple = document.createElement('div');
       ripple.className = 'ground-click-ripple';
-      ripple.style.left = cx + '%';
-      ripple.style.top = cy + '%';
+      ripple.style.left = rx.toFixed(2) + '%';
+      ripple.style.top = ry.toFixed(2) + '%';
       scene3El.appendChild(ripple);
       setTimeout(() => ripple.remove(), 550);
     });
