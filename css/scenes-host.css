@@ -298,6 +298,25 @@
   letter-spacing: 0.5px;
 }
 
+.host-kick-mode-btn {
+  padding: 3px 10px;
+  background: #f9ecd2;
+  border: 2px solid #754a1d;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 #8d6428;
+  border-radius: 999px;
+  color: #4b2d0e;
+  font-size: clamp(9.5px, 0.95vw, 11.5px);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.host-kick-mode-btn.is-active {
+  background: linear-gradient(180deg, #e14b43 0%, #b7271f 100%);
+  border-color: #5e110d;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 0 #4d0d0a;
+  color: #ffffff;
+}
+
 .host-player-grid {
   flex: 1;
   display: grid;
@@ -364,12 +383,13 @@
   flex-shrink: 0;
 }
 
-.host-player-slot.is-occupied:hover {
+.host-player-grid.is-kick-mode .host-player-slot.is-occupied:hover {
   border-color: #c82a23;
   box-shadow: inset 0 0 0 1.5px rgba(200, 42, 35, 0.45), 0 3px 0 #7c1813;
 }
 
 .host-slot-kick-btn {
+  display: none;
   margin-left: auto;
   padding: 2px 6px;
   border-radius: 5px;
@@ -383,7 +403,11 @@
   transition: background 0.12s ease, color 0.12s ease;
 }
 
-.host-player-slot.is-occupied:hover .host-slot-kick-btn,
+.host-player-grid.is-kick-mode .host-slot-kick-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
 .host-slot-kick-btn:hover {
   background: #c82a23;
   color: #ffffff;

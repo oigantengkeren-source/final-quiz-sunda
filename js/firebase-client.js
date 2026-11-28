@@ -242,6 +242,24 @@
     return rtdbRequest('PATCH', `rooms/${encodeURIComponent(cleanPin)}/players/${encodeURIComponent(pid)}`, fields);
   }
 
+  async function patchGameState(pin, fields) {
+    const cleanPin = String(pin || '').trim().toUpperCase();
+    if (!cleanPin) return;
+    return rtdbRequest('PATCH', `rooms/${encodeURIComponent(cleanPin)}/gameState`, fields);
+  }
+
+  async function patchAnyPlayer(pin, playerId, fields) {
+    const cleanPin = String(pin || '').trim().toUpperCase();
+    if (!cleanPin || !playerId) return;
+    return rtdbRequest('PATCH', `rooms/${encodeURIComponent(cleanPin)}/players/${encodeURIComponent(playerId)}`, fields);
+  }
+
+  async function setSawahOwner(pin, tileIdx, ownerId) {
+    const cleanPin = String(pin || '').trim().toUpperCase();
+    if (!cleanPin) return;
+    return rtdbRequest('PUT', `rooms/${encodeURIComponent(cleanPin)}/gameState/sawahOwner/${tileIdx}`, ownerId);
+  }
+
   async function fetchRoom(pin) {
     const cleanPin = String(pin || '').trim().toUpperCase();
     if (!cleanPin) return null;
@@ -256,6 +274,9 @@
     findRoomByPin,
     createOrUpdateHostRoom,
     patchRoom,
+    patchGameState,
+    patchAnyPlayer,
+    setSawahOwner,
     endRoomKeepalive,
     clearRoomPlayers,
     kickPlayer,

@@ -499,7 +499,8 @@
             <span class="host-board-sub" id="hostBoardQuizTitle">(Kuis terpilih)</span>
           </div>
           <div class="host-board-right">
-            <span class="host-min-note" id="hostMinNote">Min. 1 pemain • Gunakan opsi Kick untuk mengeluarkan</span>
+            <span class="host-min-note" id="hostMinNote">Min. 1 pemain • Aktifkan Mode Kick untuk keluarkan</span>
+            <button type="button" class="host-kick-mode-btn host-clickable" id="hostKickModeBtn" aria-pressed="false" title="Aktifkan mode keluarkan pemain">Kelola / Kick: OFF</button>
             <button type="button" class="host-connected-btn host-clickable" id="hostConnectedBtn" title="Pemain Terhubung">TERHUBUNG: 0</button>
           </div>
         </div>
@@ -681,6 +682,8 @@
       <div class="waiting-badge">
         Waiting for host<span class="dot-pulse">...</span>
       </div>
+
+      <div class="waiting-crowd-layer" id="waitingCrowdLayer" aria-label="Pemain lain di lobi"></div>
 
       <div class="player-stage">
         <div class="player-nametag-row">

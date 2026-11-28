@@ -896,11 +896,63 @@ charConfirmBtn.addEventListener('click', async () => {
 let waitingRoomStarted = false;
 let playerHadJoinedInRoom = false;
 
+const waitingCrowdLayer = document.getElementById('waitingCrowdLayer');
+const WAITING_CROWD_SLOTS = [
+  { left: 26, bottom: 23.5, scale: 0.90, faceRight: true },
+  { left: 74, bottom: 23.5, scale: 0.90, faceRight: false },
+  { left: 16, bottom: 25.0, scale: 0.84, faceRight: true },
+  { left: 84, bottom: 25.0, scale: 0.84, faceRight: false },
+  { left: 36, bottom: 27.5, scale: 0.78, faceRight: true },
+  { left: 64, bottom: 27.5, scale: 0.78, faceRight: false },
+  { left: 21, bottom: 29.0, scale: 0.74, faceRight: true },
+  { left: 79, bottom: 29.0, scale: 0.74, faceRight: false },
+  { left: 10, bottom: 22.0, scale: 0.86, faceRight: true },
+  { left: 90, bottom: 22.0, scale: 0.86, faceRight: false },
+  { left: 41, bottom: 29.5, scale: 0.70, faceRight: true },
+  { left: 59, bottom: 29.5, scale: 0.70, faceRight: false },
+  { left: 31, bottom: 29.5, scale: 0.70, faceRight: true },
+  { left: 69, bottom: 29.5, scale: 0.70, faceRight: false }
+];
+
+function renderWaitingRoomCrowd(playersObj, myPid) {
+  if (!waitingCrowdLayer) return;
+  waitingCrowdLayer.innerHTML = '';
+  if (!playersObj || typeof playersObj !== 'object') return;
+  const others = Object.values(playersObj)
+    .filter((p) => p && p.id && p.id !== myPid)
+    .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+
+  others.slice(0, WAITING_CROWD_SLOTS.length).forEach((p, idx) => {
+    const slot = WAITING_CROWD_SLOTS[idx];
+    const card = document.createElement('div');
+    card.className = 'waiting-crowd-member';
+    card.style.left = slot.left + '%';
+    card.style.bottom = slot.bottom + '%';
+    card.style.setProperty('--crowd-scale', String(slot.scale));
+    card.style.animationDelay = ((idx * 0.27) % 1.8).toFixed(2) + 's';
+
+    const tag = document.createElement('div');
+    tag.className = 'waiting-crowd-nametag';
+    tag.textContent = p.name || 'Pemain';
+
+    const img = document.createElement('img');
+    img.className = 'waiting-crowd-sprite';
+    img.src = p.avatar || 'assets/characters/char_male.png';
+    img.alt = p.name || 'Pemain';
+    img.style.transform = slot.faceRight ? 'scaleX(1)' : 'scaleX(-1)';
+
+    card.appendChild(tag);
+    card.appendChild(img);
+    waitingCrowdLayer.appendChild(card);
+  });
+}
+
 function resetToJoinFromRoomKick(msg) {
   if (window.engklekGame && typeof window.engklekGame.exit === 'function') window.engklekGame.exit();
   if (typeof resetGalahAsinScenes === 'function') resetGalahAsinScenes();
   if (typeof closeQuestionScreen === 'function') closeQuestionScreen();
   if (window.firebaseClient) window.firebaseClient.stopListening();
+  if (waitingCrowdLayer) waitingCrowdLayer.innerHTML = '';
   window.activePlayerRoomPin = null;
   window.activeRoomData = null;
   waitingRoomStarted = false;
@@ -934,6 +986,9 @@ function startWaitingRoomLiveSync() {
       if (waitingBadge && scene3 && scene3.classList.contains('active')) {
         waitingBadge.innerHTML = `PIN ${window.activePlayerRoomPin} &bull; ${playerList.length} Pemain &bull; Waiting for host<span class="dot-pulse">...</span>`;
       }
+      if (scene3 && scene3.classList.contains('active')) {
+        renderWaitingRoomCrowd(room.players || {}, myPid);
+      }
 
       if (playerHadJoinedInRoom && (!room.players || !room.players[myPid])) {
         resetToJoinFromRoomKick('Kamu dikeluarkan dari lobi oleh Host.');
@@ -943,6 +998,10 @@ function startWaitingRoomLiveSync() {
       if (room.status === 'ended') {
         resetToJoinFromRoomKick('Sesi ruang telah diakhiri oleh Host.');
         return;
+      }
+
+      if (room.status === 'started' && window.engklekGame && typeof window.engklekGame.onRoomUpdate === 'function') {
+        window.engklekGame.onRoomUpdate(room);
       }
 
       if (room.status === 'finished') {

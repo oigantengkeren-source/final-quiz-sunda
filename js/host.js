@@ -1503,6 +1503,9 @@ let hostMatchTimer = null;
 let hostMatchStartedAt = 0;
 let hostMatchEndAt = 0;
 let isAutoFinishingHostMatch = false;
+let hostKickModeEnabled = false;
+let latestHostRoomData = null;
+let hostAutoStartRacingSent = false;
 
 function stopHostHeartbeat() {
   if (hostHeartbeatTimer) {
@@ -1534,6 +1537,30 @@ function syncHostMatchClockUI() {
     const mm = String(Math.floor(secs / 60)).padStart(2, '0');
     const ss = String(secs % 60).padStart(2, '0');
     waitLabelEl.innerHTML = `SEDANG BERMAIN<br>SISA • ${mm}:${ss}`;
+
+    // Pastikan jika ada pemain yang telat melempar Gacuk (>16 detik), Host memulai fase racing bersama-sama
+    if (!hostAutoStartRacingSent && latestHostRoomData && latestHostRoomData.gameState && latestHostRoomData.gameState.phase === 'gacuk') {
+      const gs = latestHostRoomData.gameState;
+      const order = Array.isArray(gs.turnOrder) ? gs.turnOrder : [];
+      const playersMap = latestHostRoomData.players || {};
+      const allReady = order.length > 0 && order.every((pid) => playersMap[pid] && Number(playersMap[pid].gacukIndex) >= 1);
+      const timedOut = hostMatchStartedAt > 0 && (Date.now() - hostMatchStartedAt > 16000);
+      if (allReady || timedOut) {
+        hostAutoStartRacingSent = true;
+        order.forEach((pid) => {
+          if (playersMap[pid] && !(Number(playersMap[pid].gacukIndex) >= 1)) {
+            window.firebaseClient.patchAnyPlayer(hostSetupState.pin, pid, { gacukIndex: 2 }).catch(() => {});
+          }
+        });
+        window.firebaseClient.patchGameState(hostSetupState.pin, {
+          phase: 'racing',
+          turnIndex: 0,
+          turnSeq: (Number(gs.turnSeq) || 1) + 1,
+          turnStartedAt: Date.now()
+        }).catch(() => {});
+      }
+    }
+
     if (remMs <= 0 && !isAutoFinishingHostMatch) {
       isAutoFinishingHostMatch = true;
       if (typeof window.__finishHostMatchToPodium === 'function') {
@@ -1565,9 +1592,9 @@ function syncHostLiveControls() {
     boardTitleEl.textContent = isStarted ? 'KLASEMEN LIVE PEMAIN' : 'DAFTAR PEMAIN';
   }
   if (minNoteEl) {
-    minNoteEl.textContent = isStarted
-      ? 'Skor pemain diperbarui otomatis • Klik Kick untuk keluarkan'
-      : 'Min. 1 pemain • Gunakan opsi Kick untuk mengeluarkan';
+    minNoteEl.textContent = hostKickModeEnabled
+      ? 'MODE KICK AKTIF • Klik tombol "Kick" merah pada kartu pemain'
+      : (isStarted ? 'Skor pemain diperbarui otomatis' : 'Min. 1 pemain • Pemain bebas masuk sebelum MULAI');
   }
   syncHostMatchClockUI();
 }
@@ -1659,6 +1686,17 @@ async function publishHostRoomToFirebase() {
   hostMatchStartedAt = 0;
   hostMatchEndAt = 0;
   isAutoFinishingHostMatch = false;
+  hostAutoStartRacingSent = false;
+  latestHostRoomData = null;
+  hostKickModeEnabled = false;
+  const kickModeBtnEl = document.getElementById('hostKickModeBtn');
+  const gridEl = document.getElementById('hostPlayerGrid');
+  if (kickModeBtnEl) {
+    kickModeBtnEl.classList.remove('is-active');
+    kickModeBtnEl.textContent = 'Kelola / Kick: OFF';
+    kickModeBtnEl.setAttribute('aria-pressed', 'false');
+  }
+  if (gridEl) gridEl.classList.remove('is-kick-mode');
   syncHostLiveControls();
 
   const joinUrlEl = document.getElementById('hostJoinUrl');
@@ -1704,6 +1742,7 @@ async function publishHostRoomToFirebase() {
       hostSetupState.pin,
       (room) => {
         if (!room || !sceneHost || !sceneHost.classList.contains('active')) return;
+        latestHostRoomData = room;
         setHostFirebaseAlert(false);
         if (room.status) activeHostRoomStatus = room.status;
         if (room.startedAt) hostMatchStartedAt = room.startedAt;
@@ -2092,8 +2131,25 @@ if (sceneHost) {
     });
   }
 
-  document.getElementById('hostPlayerGrid').addEventListener('click', (e) => {
-    const slot = e.target.closest('.host-player-slot.is-occupied');
+  const hostKickModeBtn = document.getElementById('hostKickModeBtn');
+  const hostPlayerGridEl = document.getElementById('hostPlayerGrid');
+  if (hostKickModeBtn && hostPlayerGridEl) {
+    hostKickModeBtn.addEventListener('click', () => {
+      hostKickModeEnabled = !hostKickModeEnabled;
+      hostKickModeBtn.classList.toggle('is-active', hostKickModeEnabled);
+      hostKickModeBtn.textContent = hostKickModeEnabled ? 'Kelola / Kick: ON' : 'Kelola / Kick: OFF';
+      hostKickModeBtn.setAttribute('aria-pressed', String(hostKickModeEnabled));
+      hostPlayerGridEl.classList.toggle('is-kick-mode', hostKickModeEnabled);
+      syncHostLiveControls();
+      showToast(hostKickModeEnabled ? 'Mode Kick aktif: klik tombol Kick merah di kartu pemain.' : 'Mode Kick dimatikan (aman dari salah klik).');
+    });
+  }
+
+  hostPlayerGridEl.addEventListener('click', (e) => {
+    if (!hostKickModeEnabled) return;
+    const kickBtn = e.target.closest('.host-slot-kick-btn');
+    if (!kickBtn) return;
+    const slot = kickBtn.closest('.host-player-slot.is-occupied');
     if (!slot) return;
     const pid = slot.dataset.playerId;
     const pname = slot.dataset.playerName || 'Pemain';
@@ -2163,17 +2219,64 @@ if (sceneHost) {
       try {
         activeHostRoomStatus = 'started';
         isAutoFinishingHostMatch = false;
+        hostAutoStartRacingSent = false;
         hostMatchStartedAt = Date.now();
         const matchDurationMs = (Number(hostSetupState.gameMinutes) || 2) * 60000;
-        const startBufferMs = 7000;
+        const startBufferMs = 9000;
         hostMatchEndAt = hostMatchStartedAt + matchDurationMs + startBufferMs;
+
+        const orderedPlayers = activeHostLobbyPlayers
+          .slice()
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        const turnOrder = orderedPlayers.map((p) => p.id);
+        const mysteryPool = [2, 3, 4, 5, 6, 7];
+        for (let i = mysteryPool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [mysteryPool[i], mysteryPool[j]] = [mysteryPool[j], mysteryPool[i]];
+        }
+        const mysteryTiles = mysteryPool.slice(0, 2);
+
+        const resetPlayersPatch = {};
+        orderedPlayers.forEach((p) => {
+          resetPlayersPatch[p.id] = {
+            ...p,
+            index: 0,
+            gacukIndex: -1,
+            score: 0,
+            sawah: 0,
+            streak: 0,
+            onFire: false,
+            shield: false,
+            doubleNext: false,
+            timeCuts: [],
+            correctCount: 0,
+            answeredCount: 0,
+            finished: false
+          };
+        });
+
         await window.firebaseClient.patchRoom(hostSetupState.pin, {
           status: 'started',
           mode: hostSetupState.mode,
           startedAt: hostMatchStartedAt,
           matchDurationMs,
           matchEndAt: hostMatchEndAt,
-          lastHeartbeatAt: hostMatchStartedAt
+          lastHeartbeatAt: hostMatchStartedAt,
+          players: resetPlayersPatch,
+          gameState: {
+            phase: 'gacuk',
+            turnOrder,
+            turnIndex: 0,
+            turnSeq: 1,
+            turnStartedAt: hostMatchStartedAt,
+            mysteryTiles,
+            sawahOwner: {},
+            lastEvent: {
+              id: hostMatchStartedAt,
+              text: `Semua ${orderedPlayers.length} pemain masuk Arena! Lempar Gacuk bersama!`,
+              color: '#ffd84d'
+            }
+          }
         });
         syncHostLiveControls();
         if (hostMatchTimer) clearInterval(hostMatchTimer);
