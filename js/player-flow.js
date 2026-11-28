@@ -946,8 +946,27 @@ function startWaitingRoomLiveSync() {
       }
 
       if (room.status === 'finished') {
-        if (window.engklekGame && typeof window.engklekGame.finishToPodium === 'function') {
-          window.engklekGame.finishToPodium();
+        const handled = (window.engklekGame && typeof window.engklekGame.forceFinishToPodiumFromHost === 'function')
+          ? window.engklekGame.forceFinishToPodiumFromHost(room)
+          : false;
+        if (!handled && typeof openPodiumScreen === 'function') {
+          const standings = playerList
+            .map((p) => ({
+              name: p.name || 'Player',
+              score: Number(p.score) || 0,
+              avatar: p.avatar || 'assets/characters/char_male.png',
+              isMe: p.id === myPid
+            }))
+            .sort((a, b) => b.score - a.score);
+          openPodiumScreen({
+            pin: window.activePlayerRoomPin || room.pin || '4028-SE',
+            modeLabel: room.mode || 'ENGKLEK ARENA',
+            totalQuestions: 1,
+            answeredCount: 1,
+            correctCount: 0,
+            durationText: '2 MNT',
+            standings
+          });
         }
         window.firebaseClient.stopListening();
         return;
@@ -1136,6 +1155,16 @@ function transitionWaitingToTargetWithLeaves(mode = 'engklek') {
         }
         if (hintText) {
           hintText.innerHTML = '<strong>Galah Asin:</strong> Intro sawah senja &rarr; lapangan 4v4 &rarr; arena Galah Asin.';
+        }
+      });
+    } else if (window.activePlayerRoomPin && typeof sceneTopDownEngklek !== 'undefined' && sceneTopDownEngklek) {
+      startWindAndLeafWipeToTarget(sceneTopDownEngklek, 'Memasuki Arena Engklek bersama semua pemain...', () => {
+        if (typeof syncAllPlayerSprites === 'function') syncAllPlayerSprites();
+        if (window.engklekGame && typeof window.engklekGame.enter === 'function') {
+          window.engklekGame.enter();
+        }
+        if (hintText) {
+          hintText.innerHTML = '<strong>Engklek Arena:</strong> Mulai bareng! Lempar Gacuk lalu mainkan giliran secara berurutan.';
         }
       });
     } else {

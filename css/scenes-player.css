@@ -2355,6 +2355,18 @@
   filter: drop-shadow(0 0 8px rgba(255, 122, 0, 0.95));
 }
 
+.living-player-stage.is-active-turn .living-player-shadow {
+  width: calc(6.2 * var(--vp-uw, 1cqw));
+  height: calc(1.9 * var(--vp-uh, 1cqh));
+  background: radial-gradient(ellipse at center, rgba(255, 224, 92, 0.85) 0%, rgba(255, 184, 0, 0.35) 55%, rgba(255, 184, 0, 0) 78%);
+  box-shadow: 0 0 0 2px rgba(255, 232, 120, 0.85);
+}
+
+.engklek-lb-row.is-turn {
+  box-shadow: inset 3px 0 0 #ffd84d, 0 0 8px rgba(255, 216, 77, 0.28);
+  background: rgba(255, 216, 77, 0.18);
+}
+
 /* Fever Glow & Countdown */
 .engklek-fever-glow {
   position: absolute;

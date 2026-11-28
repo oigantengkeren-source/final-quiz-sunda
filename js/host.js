@@ -1501,6 +1501,8 @@ let activeHostRoomStatus = 'waiting';
 let hostHeartbeatTimer = null;
 let hostMatchTimer = null;
 let hostMatchStartedAt = 0;
+let hostMatchEndAt = 0;
+let isAutoFinishingHostMatch = false;
 
 function stopHostHeartbeat() {
   if (hostHeartbeatTimer) {
@@ -1526,7 +1528,19 @@ function setHostFirebaseAlert(show) {
 function syncHostMatchClockUI() {
   const waitLabelEl = document.getElementById('hostWaitLabel');
   if (!waitLabelEl) return;
-  if (activeHostRoomStatus === 'started' && hostMatchStartedAt) {
+  if (activeHostRoomStatus === 'started' && hostMatchEndAt > 0) {
+    const remMs = Math.max(0, hostMatchEndAt - Date.now());
+    const secs = Math.ceil(remMs / 1000);
+    const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+    const ss = String(secs % 60).padStart(2, '0');
+    waitLabelEl.innerHTML = `SEDANG BERMAIN<br>SISA • ${mm}:${ss}`;
+    if (remMs <= 0 && !isAutoFinishingHostMatch) {
+      isAutoFinishingHostMatch = true;
+      if (typeof window.__finishHostMatchToPodium === 'function') {
+        window.__finishHostMatchToPodium();
+      }
+    }
+  } else if (activeHostRoomStatus === 'started' && hostMatchStartedAt) {
     const secs = Math.max(0, Math.floor((Date.now() - hostMatchStartedAt) / 1000));
     const mm = String(Math.floor(secs / 60)).padStart(2, '0');
     const ss = String(secs % 60).padStart(2, '0');
@@ -1552,8 +1566,8 @@ function syncHostLiveControls() {
   }
   if (minNoteEl) {
     minNoteEl.textContent = isStarted
-      ? 'Skor pemain diperbarui otomatis'
-      : 'Min. 1 pemain • Klik pemain untuk keluarkan';
+      ? 'Skor pemain diperbarui otomatis • Klik Kick untuk keluarkan'
+      : 'Min. 1 pemain • Gunakan opsi Kick untuk mengeluarkan';
   }
   syncHostMatchClockUI();
 }
@@ -1629,6 +1643,12 @@ function renderHostLobbyPlayers(playersObj) {
       scSpan.textContent = `${p.score || 0}${p.finished ? ' ✓' : ''}`;
       slot.appendChild(scSpan);
     }
+
+    const kickBadge = document.createElement('span');
+    kickBadge.className = 'host-slot-kick-btn';
+    kickBadge.textContent = 'Kick';
+    kickBadge.title = `Keluarkan ${p.name || 'Pemain'} dari ruang`;
+    slot.appendChild(kickBadge);
   });
 }
 
@@ -1637,6 +1657,8 @@ async function publishHostRoomToFirebase() {
   stopHostHeartbeat();
   activeHostRoomStatus = 'waiting';
   hostMatchStartedAt = 0;
+  hostMatchEndAt = 0;
+  isAutoFinishingHostMatch = false;
   syncHostLiveControls();
 
   const joinUrlEl = document.getElementById('hostJoinUrl');
@@ -1685,6 +1707,7 @@ async function publishHostRoomToFirebase() {
         setHostFirebaseAlert(false);
         if (room.status) activeHostRoomStatus = room.status;
         if (room.startedAt) hostMatchStartedAt = room.startedAt;
+        if (room.matchEndAt) hostMatchEndAt = Number(room.matchEndAt);
         syncHostLiveControls();
         renderHostLobbyPlayers(room.players || {});
       },
@@ -1804,15 +1827,24 @@ if (sceneHost) {
   const openHostExitConfirm = (dest) => {
     pendingHostExitDestination = dest;
     const count = activeHostLobbyPlayers.length;
-    if (hostExitConfirmTitle) {
-      hostExitConfirmTitle.textContent = dest === 'kuis'
-        ? 'Yakin ingin mengakhiri sesi room?'
-        : 'Yakin ingin keluar dari room?';
-    }
-    if (hostExitConfirmDesc) {
-      hostExitConfirmDesc.textContent = count > 0
-        ? `Saat ini ada ${count} pemain terhubung di PIN ${hostSetupState.pin}. Jika kamu keluar, room akan ditutup dan seluruh pemain akan terputus.`
-        : `Room PIN ${hostSetupState.pin} akan ditutup dan kode PIN ini tidak bisa dipakai join lagi.`;
+    if (dest === 'finish') {
+      if (hostExitConfirmTitle) hostExitConfirmTitle.textContent = 'Akhiri permainan sebelum waktu habis?';
+      if (hostExitConfirmDesc) {
+        hostExitConfirmDesc.textContent = `Masih ada waktu tersisa. Jika kamu akhiri sekarang, semua ${count} pemain akan langsung masuk ke halaman Podium bersama.`;
+      }
+      if (hostExitConfirmBtn) hostExitConfirmBtn.textContent = 'Ya, Akhiri & Buka Podium';
+    } else {
+      if (hostExitConfirmTitle) {
+        hostExitConfirmTitle.textContent = dest === 'kuis'
+          ? 'Yakin ingin mengakhiri sesi room?'
+          : 'Yakin ingin keluar dari room?';
+      }
+      if (hostExitConfirmDesc) {
+        hostExitConfirmDesc.textContent = count > 0
+          ? `Saat ini ada ${count} pemain terhubung di PIN ${hostSetupState.pin}. Jika kamu keluar, room akan ditutup dan seluruh pemain akan terputus.`
+          : `Room PIN ${hostSetupState.pin} akan ditutup dan kode PIN ini tidak bisa dipakai join lagi.`;
+      }
+      if (hostExitConfirmBtn) hostExitConfirmBtn.textContent = 'Ya, Keluar & Tutup Room';
     }
     if (hostExitConfirmModal) hostExitConfirmModal.classList.add('open');
   };
@@ -1831,6 +1863,12 @@ if (sceneHost) {
   if (hostExitConfirmBtn) {
     hostExitConfirmBtn.addEventListener('click', () => {
       closeHostExitConfirm();
+      if (pendingHostExitDestination === 'finish') {
+        if (typeof window.__finishHostMatchToPodium === 'function') {
+          window.__finishHostMatchToPodium();
+        }
+        return;
+      }
       endActiveHostRoom('ended');
       if (pendingHostExitDestination === 'kuis') {
         openKuisSaya();
@@ -2018,17 +2056,82 @@ if (sceneHost) {
     });
   }
 
-  document.getElementById('hostPlayerGrid').addEventListener('click', async (e) => {
+  // Kick Confirmation Modal & Shared Match Finish
+  const hostKickConfirmModal = document.getElementById('hostKickConfirmModal');
+  const hostKickAvatar = document.getElementById('hostKickAvatar');
+  const hostKickName = document.getElementById('hostKickName');
+  const hostKickCancelBtn = document.getElementById('hostKickCancelBtn');
+  const hostKickCloseXBtn = document.getElementById('hostKickCloseXBtn');
+  const hostKickConfirmBtn = document.getElementById('hostKickConfirmBtn');
+  let pendingKickPlayerId = '';
+  let pendingKickPlayerName = '';
+
+  const closeHostKickModal = () => {
+    if (hostKickConfirmModal) hostKickConfirmModal.classList.remove('open');
+    pendingKickPlayerId = '';
+    pendingKickPlayerName = '';
+  };
+
+  if (hostKickCancelBtn) hostKickCancelBtn.addEventListener('click', closeHostKickModal);
+  if (hostKickCloseXBtn) hostKickCloseXBtn.addEventListener('click', closeHostKickModal);
+  if (hostKickConfirmModal) {
+    hostKickConfirmModal.addEventListener('click', (e) => {
+      if (e.target === hostKickConfirmModal) closeHostKickModal();
+    });
+  }
+  if (hostKickConfirmBtn) {
+    hostKickConfirmBtn.addEventListener('click', async () => {
+      const pid = pendingKickPlayerId;
+      const pname = pendingKickPlayerName || 'Pemain';
+      closeHostKickModal();
+      if (!pid || !window.firebaseClient || !hostSetupState.pin) return;
+      try {
+        await window.firebaseClient.kickPlayer(hostSetupState.pin, pid);
+        showToast(`"${pname}" dikeluarkan dari lobi.`, 'warning');
+      } catch (_) {}
+    });
+  }
+
+  document.getElementById('hostPlayerGrid').addEventListener('click', (e) => {
     const slot = e.target.closest('.host-player-slot.is-occupied');
-    if (!slot || activeHostRoomStatus !== 'waiting') return;
+    if (!slot) return;
     const pid = slot.dataset.playerId;
     const pname = slot.dataset.playerName || 'Pemain';
-    if (!pid || !window.firebaseClient || !hostSetupState.pin) return;
-    try {
-      await window.firebaseClient.kickPlayer(hostSetupState.pin, pid);
-      showToast(`"${pname}" dikeluarkan dari lobi.`);
-    } catch (_) {}
+    if (!pid) return;
+    const playerObj = activeHostLobbyPlayers.find((p) => p.id === pid);
+    pendingKickPlayerId = pid;
+    pendingKickPlayerName = pname;
+    if (hostKickAvatar) hostKickAvatar.src = (playerObj && playerObj.avatar) || 'assets/characters/char_male.png';
+    if (hostKickName) hostKickName.textContent = pname;
+    if (hostKickConfirmModal) hostKickConfirmModal.classList.add('open');
   });
+
+  const finishHostMatchToPodium = async () => {
+    const quiz = getQuizById(hostSetupState.quizId);
+    await endActiveHostRoom('finished');
+    const standings = activeHostLobbyPlayers
+      .slice()
+      .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
+      .map((p) => ({
+        name: p.name || 'Player',
+        score: Number(p.score) || 0,
+        avatar: p.avatar || 'assets/characters/char_male.png',
+        isMe: false
+      }));
+    if (typeof openPodiumScreen === 'function') {
+      const qCount = quiz ? quiz.questions.length : 10;
+      openPodiumScreen({
+        pin: hostSetupState.pin,
+        modeLabel: hostSetupState.mode,
+        totalQuestions: qCount,
+        answeredCount: qCount,
+        correctCount: qCount,
+        durationText: `${Math.max(1, Math.round((Date.now() - (hostMatchStartedAt || Date.now())) / 60000))} MNT`,
+        standings
+      });
+    }
+  };
+  window.__finishHostMatchToPodium = finishHostMatchToPodium;
 
   document.getElementById('hostResetBtn').addEventListener('click', async () => {
     renderHostLobbyPlayers({});
@@ -2043,28 +2146,11 @@ if (sceneHost) {
   document.getElementById('hostStartBtn').addEventListener('click', async () => {
     const quiz = getQuizById(hostSetupState.quizId);
     if (activeHostRoomStatus === 'started') {
-      await endActiveHostRoom('finished');
-      const standings = activeHostLobbyPlayers
-        .slice()
-        .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
-        .map((p) => ({
-          name: p.name || 'Player',
-          score: Number(p.score) || 0,
-          avatar: p.avatar || 'assets/characters/char_male.png',
-          isMe: false
-        }));
-      if (typeof openPodiumScreen === 'function') {
-        const qCount = quiz ? quiz.questions.length : 10;
-        openPodiumScreen({
-          pin: hostSetupState.pin,
-          modeLabel: hostSetupState.mode,
-          totalQuestions: qCount,
-          answeredCount: qCount,
-          correctCount: qCount,
-          durationText: `${Math.max(1, Math.round((Date.now() - (hostMatchStartedAt || Date.now())) / 60000))} MNT`,
-          standings
-        });
+      if (hostMatchEndAt > 0 && Date.now() < hostMatchEndAt) {
+        openHostExitConfirm('finish');
+        return;
       }
+      await finishHostMatchToPodium();
       return;
     }
 
@@ -2076,20 +2162,27 @@ if (sceneHost) {
     if (window.firebaseClient && hostSetupState.pin) {
       try {
         activeHostRoomStatus = 'started';
+        isAutoFinishingHostMatch = false;
         hostMatchStartedAt = Date.now();
+        const matchDurationMs = (Number(hostSetupState.gameMinutes) || 2) * 60000;
+        const startBufferMs = 7000;
+        hostMatchEndAt = hostMatchStartedAt + matchDurationMs + startBufferMs;
         await window.firebaseClient.patchRoom(hostSetupState.pin, {
           status: 'started',
           mode: hostSetupState.mode,
           startedAt: hostMatchStartedAt,
+          matchDurationMs,
+          matchEndAt: hostMatchEndAt,
           lastHeartbeatAt: hostMatchStartedAt
         });
         syncHostLiveControls();
         if (hostMatchTimer) clearInterval(hostMatchTimer);
         hostMatchTimer = setInterval(syncHostMatchClockUI, 1000);
         playSuccessChime();
-        showToast(`Permainan "${quiz.title}" (${hostSetupState.mode}) dimulai untuk ${activeHostLobbyPlayers.length} pemain!`, 'success');
+        showToast(`Permainan "${quiz.title}" (${hostSetupState.mode}) dimulai serentak untuk ${activeHostLobbyPlayers.length} pemain!`, 'success');
       } catch (err) {
         activeHostRoomStatus = 'waiting';
+        hostMatchEndAt = 0;
         showToast('Gagal memulai sesi di Firebase.', 'warning');
       }
     }
