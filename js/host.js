@@ -1729,16 +1729,12 @@ function renderHostSpectatorView(room) {
     if (bgEl && bgEl.getAttribute('src') !== targetBg) bgEl.src = targetBg;
 
     const gs = (room && room.gameState) || {};
-    const order = Array.isArray(gs.turnOrder) ? gs.turnOrder : [];
-    const activeTurnPid = (gs.phase === 'racing' && order.length > 0)
-      ? order[(Number(gs.turnIndex) || 0) % order.length]
-      : null;
-    const activePlayer = activeTurnPid ? playersMap[activeTurnPid] : null;
+    const leader = sorted.length > 0 ? sorted[0] : null;
 
     if (bannerEl) {
       bannerEl.textContent = gs.phase === 'gacuk'
         ? 'FASE LEMPAR GACUK BERSAMA!'
-        : (activePlayer ? `⚡ GILIRAN SEKARANG: ${activePlayer.name || 'Pemain'}` : 'Menunggu giliran...');
+        : (leader ? `⚡ LOMBA SERENTAK • MEMIMPIN: ${leader.name || 'Pemain'} (${Number(leader.score) || 0} PTS)` : 'Memantau Arena Engklek...');
     }
     if (centerMsgEl) {
       centerMsgEl.style.display = 'none';
@@ -1776,16 +1772,16 @@ function renderHostSpectatorView(room) {
         const tileIdx = Math.max(0, Math.min(HOST_ENGKLEK_TILES.length - 1, Number(p.index) || 0));
         const tile = HOST_ENGKLEK_TILES[tileIdx];
         const off = slotOffsets[idx % slotOffsets.length];
-        const isTurn = activeTurnPid && p.id === activeTurnPid;
+        const isLeader = leader && p.id === leader.id && (Number(p.score) || 0) > 0;
         const unit = document.createElement('div');
-        unit.className = 'host-spec-unit' + (isTurn ? ' is-active-turn' : '');
+        unit.className = 'host-spec-unit' + (isLeader ? ' is-active-turn' : '');
         unit.style.left = (tile.cx + off.dx).toFixed(2) + '%';
         unit.style.top = (tile.cy + off.dy).toFixed(2) + '%';
-        unit.style.zIndex = String(10 + tileIdx + (isTurn ? 20 : 0));
+        unit.style.zIndex = String(10 + tileIdx + (isLeader ? 20 : 0));
 
         const tag = document.createElement('span');
         tag.className = 'host-spec-unit-tag';
-        tag.textContent = `${isTurn ? '▶ ' : ''}${p.name || 'Pemain'} (${Number(p.score) || 0})`;
+        tag.textContent = `${isLeader ? '👑 ' : ''}${p.name || 'Pemain'} (${Number(p.score) || 0})`;
 
         const img = document.createElement('img');
         img.className = 'host-spec-unit-img';
@@ -1800,12 +1796,9 @@ function renderHostSpectatorView(room) {
   }
 
   if (miniLbEl) {
-    const activeId = (!isGalah && room && room.gameState && room.gameState.turnOrder)
-      ? room.gameState.turnOrder[(Number(room.gameState.turnIndex) || 0) % Math.max(1, room.gameState.turnOrder.length)]
-      : null;
     miniLbEl.innerHTML = sorted.slice(0, 6).map((p, i) => {
-      const isTurn = !isGalah && activeId && p.id === activeId;
-      return `<div class="host-spec-lb-row${isTurn ? ' is-turn' : ''}"><span>#${i + 1} ${isTurn ? '▶ ' : ''}${String(p.name || 'Pemain').replace(/[<>&]/g, '')}</span><strong>${Number(p.score) || 0}</strong></div>`;
+      const isLeader = i === 0 && (Number(p.score) || 0) > 0;
+      return `<div class="host-spec-lb-row${isLeader ? ' is-turn' : ''}"><span>#${i + 1} ${isLeader ? '👑 ' : ''}${String(p.name || 'Pemain').replace(/[<>&]/g, '')}</span><strong>${Number(p.score) || 0}</strong></div>`;
     }).join('') || '<div class="host-spec-lb-row"><span>Menunggu skor...</span></div>';
   }
 }

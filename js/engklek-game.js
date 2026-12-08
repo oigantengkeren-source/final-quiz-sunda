@@ -736,9 +736,11 @@
       r.stageEl.classList.toggle('has-shield', !!r.shield);
       r.stageEl.classList.toggle('is-on-fire', !!r.onFire);
       r.stageEl.classList.toggle('is-rank1', r.id === currentLeaderId);
-      r.stageEl.classList.toggle('is-active-turn', Boolean(activeTurnRacer && activeTurnRacer.id === r.id && phase !== 'over' && phase !== 'lobby'));
-      // Turunkan opasitas pemain lain yang berada di petak yang sama agar karaktermu tetap jelas!
-      const sameTile = Boolean(phase !== 'lobby' && phase !== 'idle' && r.isRemote && player && r.index === player.index);
+      r.stageEl.classList.toggle('is-active-turn', Boolean(!r.isRemote && phase !== 'over' && phase !== 'lobby'));
+      // Turunkan opasitas seluruh pemain lain selama bermain agar karakter yang dimainkan selalu jelas!
+      const isDimmedOther = Boolean(r.isRemote && phase !== 'lobby' && phase !== 'idle');
+      r.stageEl.classList.toggle('is-remote-dim', isDimmedOther);
+      const sameTile = Boolean(isDimmedOther && player && r.index === player.index);
       r.stageEl.classList.toggle('is-same-tile-dim', sameTile);
     }
     if (r.nametagEl) {
@@ -1013,37 +1015,38 @@
       return;
     }
 
-    if (!activeTurnRacer) {
+    if (!player) {
       turnBannerEl.style.display = 'none';
       return;
     }
 
-    const isMine = !activeTurnRacer.isRemote;
     turnBannerEl.style.display = 'inline-flex';
-    turnBannerEl.classList.toggle('is-my-turn', isMine);
-    turnBannerEl.classList.toggle('is-other-turn', !isMine);
+    turnBannerEl.classList.add('is-my-turn');
+    turnBannerEl.classList.remove('is-other-turn');
 
     if (turnAvatarEl) {
-      const avSrc = (activeTurnRacer.spriteSet && (activeTurnRacer.spriteSet.down || activeTurnRacer.spriteSet.neutral))
-        || activeTurnRacer.avatar
+      const avSrc = (player.spriteSet && (player.spriteSet.down || player.spriteSet.neutral))
+        || player.imgPath
         || 'assets/characters/char_male.png';
       if (turnAvatarEl.getAttribute('src') !== avSrc) {
         turnAvatarEl.src = avSrc;
       }
     }
     if (turnEyebrowEl) {
-      turnEyebrowEl.textContent = isMine ? 'WAKTUNYA BERAKSI!' : 'GILIRAN PEMAIN';
+      turnEyebrowEl.textContent = racers.length > 1 ? 'MAIN SERENTAK • TANPA ANTRI' : 'ARENA ENGKLEK';
     }
     if (turnNameEl) {
-      turnNameEl.textContent = isMine ? `GILIRAN KAMU! (${activeTurnRacer.name})` : `GILIRAN: ${activeTurnRacer.name}`;
+      turnNameEl.textContent = feverActive
+        ? `FEVER 2X! (${player.name})`
+        : `PETAK ${player.index + 1}/${LAST_INDEX + 1} • ${player.name}`;
     }
     if (turnBadgeEl) {
-      turnBadgeEl.textContent = activeTurnRacer.state === 'claim'
+      turnBadgeEl.textContent = player.state === 'claim'
         ? '🏡 PILIH SAWAH'
-        : (isMine ? '⚡ JAWAB SOAL' : '⏳ MENUNGGU');
+        : (feverActive ? '🔥 POIN 2X' : '⚡ LANJUT TERUS');
     }
 
-    const key = `${activeTurnRacer.id}:${activeTurnRacer.state}:${currentTurnSeq}`;
+    const key = `${player.state}:${player.index}:${feverActive ? 'F' : 'N'}`;
     if (lastTurnBannerKey !== key) {
       lastTurnBannerKey = key;
       turnBannerEl.classList.remove('is-pop');
@@ -1055,9 +1058,8 @@
   function updateHudStats() {
     if (!player) return;
     const mySawah = getMySawahCount();
-    const turnLabel = activeTurnRacer ? ` • Giliran: ${activeTurnRacer.name}` : '';
     if (hudStatsEl) {
-      hudStatsEl.textContent = `Petak: ${player.index + 1}/${LAST_INDEX + 1} • Sawah: ${mySawah} • Skor: ${player.score}${turnLabel}`;
+      hudStatsEl.textContent = `Petak: ${player.index + 1}/${LAST_INDEX + 1} • Sawah: ${mySawah} • Skor: ${player.score}`;
     }
     if (finishBtn) {
       finishBtn.style.display = 'none';
@@ -1098,9 +1100,8 @@
     if (!miniLbEl || racers.length === 0) return;
     const sorted = [...racers].sort((a, b) => b.score - a.score);
     miniLbEl.innerHTML = sorted.map((r, i) => {
-      const isTurn = Boolean(activeTurnRacer && activeTurnRacer.id === r.id && phase !== 'over');
       return `
-        <div class="engklek-lb-row${!r.isRemote ? ' is-me' : ''}${isTurn ? ' is-turn' : ''}">
+        <div class="engklek-lb-row${!r.isRemote ? ' is-me' : ''}">
           <span class="engklek-lb-rank">${i + 1}</span>
           <span class="engklek-lb-dot" style="background:${r.color};"></span>
           <span class="engklek-lb-name"></span>
@@ -1110,9 +1111,8 @@
     }).join('');
     const rows = miniLbEl.querySelectorAll('.engklek-lb-name');
     sorted.forEach((r, idx) => {
-      const isTurn = Boolean(activeTurnRacer && activeTurnRacer.id === r.id && phase !== 'over');
       if (rows[idx]) {
-        rows[idx].textContent = (isTurn ? '▶ ' : '') + r.name + (r.onFire ? ' *' : '');
+        rows[idx].textContent = (!r.isRemote ? '★ ' : '') + r.name + (r.onFire ? ' 🔥' : '');
       }
     });
   }
@@ -1280,26 +1280,18 @@
     syncBoardVisuals();
     renderMiniLeaderboard();
 
-    if (isMultiplayer && window.firebaseClient && window.activePlayerRoomPin) {
-      const nextIdx = turnOrder.length > 0 ? (turnIndex + 1) % turnOrder.length : 0;
-      const nextSeq = Math.max(currentTurnSeq, lastHandledTurnSeq) + 1;
-      const payload = {
-        phase: 'racing',
-        turnIndex: nextIdx,
-        turnSeq: nextSeq,
-        turnStartedAt: Date.now()
-      };
-      if (eventText) {
-        payload.lastEvent = { id: Date.now() + Math.random(), text: eventText, color: eventColor };
-      }
-      window.firebaseClient.patchGameState(window.activePlayerRoomPin, payload).catch(() => {});
-    } else {
-      addTimer(() => {
-        if (isActive && phase !== 'over') {
-          startLocalSoloTurn();
-        }
-      }, feverActive ? 260 : 420);
+    if (isMultiplayer && eventText && window.firebaseClient && window.activePlayerRoomPin) {
+      window.firebaseClient.patchGameState(window.activePlayerRoomPin, {
+        lastEvent: { id: Date.now() + Math.random(), text: eventText, color: eventColor }
+      }).catch(() => {});
     }
+
+    // Bebas melaju terus tanpa menunggu giliran pemain lain!
+    addTimer(() => {
+      if (isActive && phase !== 'over') {
+        startLocalSoloTurn();
+      }
+    }, feverActive ? 260 : 420);
   }
 
   function finishLap(r, onComplete) {
@@ -1568,40 +1560,18 @@
     phase = 'racing';
     syncBoardVisuals();
     renderMiniLeaderboard();
-    showHudMsg('Giliran KAMU! Bersiap menjawab kuis...', 'gold');
+    showHudMsg('Jawab kuis secepatnya untuk terus melompat maju!', 'gold');
     addTimer(() => {
       if (isActive && phase === 'racing') openPlayerQuiz();
-    }, 520);
+    }, feverActive ? 320 : 480);
   }
 
-  function applyTurnFromGameState(gs) {
-    if (!isActive || !gs || phase === 'over') return;
-    const seq = Number(gs.turnSeq) || 0;
-    if (seq <= lastHandledTurnSeq) return;
-    lastHandledTurnSeq = seq;
-    currentTurnSeq = seq;
-
-    if (Array.isArray(gs.turnOrder) && gs.turnOrder.length > 0) {
-      turnOrder = gs.turnOrder.slice();
-    }
-    turnIndex = Number(gs.turnIndex) || 0;
-    turnStartedAtWall = Number(gs.turnStartedAt) || Date.now();
-    const targetPid = turnOrder[turnIndex % Math.max(1, turnOrder.length)] || myPid;
-    activeTurnRacer = getRacerById(targetPid) || player;
-    phase = 'racing';
-
-    syncBoardVisuals();
-    renderMiniLeaderboard();
-
-    if (activeTurnRacer && activeTurnRacer.id === myPid) {
-      showHudMsg('Giliran KAMU! Bersiap menjawab kuis...', 'gold');
-      addTimer(() => {
-        if (isActive && phase === 'racing' && activeTurnRacer && activeTurnRacer.id === myPid) {
-          openPlayerQuiz();
-        }
-      }, feverActive ? 350 : 580);
-    } else if (activeTurnRacer) {
-      showHudMsg(`Giliran ${activeTurnRacer.name} sedang menjawab kuis...`);
+  function applyTurnFromGameState(_gs) {
+    // Mode serentak: tidak menunggu giliran pemain lain
+    if (!isActive || phase === 'over') return;
+    activeTurnRacer = player;
+    if (phase === 'racing' && player && player.state === 'idle') {
+      startLocalSoloTurn();
     }
   }
 
@@ -1687,10 +1657,8 @@
       raceStartedStarted = true;
       runCountdown(() => {
         startRaceClock();
-        applyTurnFromGameState(gs);
+        startLocalSoloTurn();
       });
-    } else if (gs.phase === 'racing' && raceStartedStarted && phase !== 'countdown' && phase !== 'over') {
-      applyTurnFromGameState(gs);
     }
 
     updateRank1Crown();
@@ -1844,7 +1812,7 @@
     currentLeaderId = null;
 
     if (racers.length > 1) {
-      pushFeed(`Mulai bareng (${racers.length} pemain)! Giliran berurutan aktif!`, '#ffd84d');
+      pushFeed(`Mulai bareng (${racers.length} pemain)! Adu cepat tanpa menunggu giliran!`, '#ffd84d');
     } else {
       pushFeed('Mulai berlatih Engklek! Kejar Sawah & Mystery Tile!', '#ffd84d');
     }
@@ -1880,22 +1848,6 @@
         if (typeof playVictoryFanfare === 'function') playVictoryFanfare();
         else playFanfare();
         if (typeof triggerScreenFlash === 'function') triggerScreenFlash('gold');
-      }
-
-      if (isMultiplayer && activeTurnRacer && activeTurnRacer.id !== myPid && turnStartedAtWall > 0) {
-        const stallLimitMs = getBaseQuizTimeMs() + 18000;
-        if (Date.now() - turnStartedAtWall > stallLimitMs && afkRecoverySentSeq !== currentTurnSeq) {
-          const nextIdx = (turnIndex + 1) % Math.max(1, turnOrder.length);
-          if (turnOrder[nextIdx] === myPid) {
-            afkRecoverySentSeq = currentTurnSeq;
-            window.firebaseClient.patchGameState(window.activePlayerRoomPin, {
-              turnIndex: nextIdx,
-              turnSeq: currentTurnSeq + 1,
-              turnStartedAt: Date.now(),
-              lastEvent: { id: Date.now(), text: `Giliran ${activeTurnRacer.name} dilewati (waktu tunggu habis).`, color: '#ff9f43' }
-            }).catch(() => {});
-          }
-        }
       }
 
       if (now - lastHudSyncAt > 200) {
@@ -2067,7 +2019,7 @@
         gacukStoneEl.style.top = (TILES[player.gacukIndex].cy + 2).toFixed(2) + '%';
       }
       startRaceClock();
-      applyTurnFromGameState(gs);
+      startLocalSoloTurn();
       syncBoardVisuals();
       return;
     }
@@ -2079,7 +2031,7 @@
     showHudMsg('Lempar Gacuk! Klik di mana saja pada papan Engklek (Petak 2–10).', 'gold');
     if (typeof hintText !== 'undefined' && hintText) {
       hintText.innerHTML = isMultiplayer
-        ? `<strong>Engklek Multiplayer (${racers.length} Pemain):</strong> Lempar Gacuk bersama lalu mainkan giliran berurutan!`
+        ? `<strong>Engklek Multiplayer (${racers.length} Pemain):</strong> Lempar Gacuk lalu adu cepat menjawab &amp; melompat tanpa menunggu giliran!`
         : '<strong>Engklek Latihan:</strong> Lempar Gacuk lalu kumpulkan poin &amp; Sawah!';
     }
 

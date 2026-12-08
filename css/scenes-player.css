@@ -2324,6 +2324,12 @@
   transition: opacity 0.18s ease;
 }
 
+.engklek-bot-racer:not(.is-lobby-roam),
+.engklek-bot-racer.is-remote-dim {
+  opacity: 0.36 !important;
+  filter: saturate(0.82);
+}
+
 .engklek-bot-racer .living-nametag {
   border-color: var(--racer-color, #00e5ff);
   color: #ffffff;
@@ -2425,8 +2431,8 @@
 }
 
 .engklek-bot-racer.is-same-tile-dim {
-  opacity: 0.36 !important;
-  filter: saturate(0.8);
+  opacity: 0.22 !important;
+  filter: saturate(0.75);
 }
 
 .engklek-bot-racer.is-lobby-roam {
